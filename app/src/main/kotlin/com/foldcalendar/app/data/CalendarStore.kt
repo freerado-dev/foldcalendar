@@ -101,17 +101,21 @@ class CalendarStore(private val ctx: Context, private val prefs: Prefs, private 
             ContentUris.appendId(it, to.atStartOfDay(zone).toInstant().toEpochMilli())
         }.build()
         val map = HashMap<LocalDate, MutableList<Ev>>()
+        // Cancelled days of a series; the provider keeps showing them in calendars that were never synced.
+        val cancelled = HashSet<Pair<Long, Long>>()
+        cr.query(Events.CONTENT_URI, arrayOf(Events.ORIGINAL_ID, Events.ORIGINAL_INSTANCE_TIME), "${Events.STATUS}=${Events.STATUS_CANCELED} AND ${Events.ORIGINAL_ID} IS NOT NULL", null, null)
+            ?.use { while (it.moveToNext()) cancelled += it.getLong(0) to it.getLong(1) }
         cr.query(
             uri,
             arrayOf(
                 Instances.EVENT_ID, Instances.BEGIN, Instances.END, Instances.ALL_DAY, Instances.TITLE, Instances.EVENT_LOCATION,
-                Instances.DESCRIPTION, Instances.DISPLAY_COLOR, Instances.CALENDAR_ID, Instances.RRULE, Instances.RDATE, Instances.ORIGINAL_ID, Instances.OWNER_ACCOUNT,
+                Instances.DESCRIPTION, Instances.DISPLAY_COLOR, Instances.CALENDAR_ID, Instances.RRULE, Instances.RDATE, Instances.ORIGINAL_ID, Instances.OWNER_ACCOUNT, Instances.STATUS,
             ),
             "${Instances.VISIBLE}=1", null, null,
         )?.use { c ->
             while (c.moveToNext()) {
                 val cal = c.getLong(8)
-                if (cal in hidden) continue
+                if (cal in hidden || (!c.isNull(13) && c.getInt(13) == Events.STATUS_CANCELED) || (c.getLong(0) to c.getLong(1)) in cancelled) continue
                 val e = Ev(
                     c.getLong(0), c.getLong(1), c.getLong(2), c.getInt(3) == 1, c.getString(4).orEmpty(), c.getString(5).orEmpty(), c.getString(6).orEmpty(),
                     c.getInt(7) or 0xFF000000.toInt(), cal, !c.getString(9).isNullOrEmpty() || !c.getString(10).isNullOrEmpty(), !c.isNull(11),

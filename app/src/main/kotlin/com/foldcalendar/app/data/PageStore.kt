@@ -16,7 +16,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
-/** A pen stroke; points are x, y pairs as fractions of the page, [width] is a fraction of the page width. */
+/** A pen stroke; points are x, y pairs: x is a fraction of the page width, y of the page height (of the width on day pages), [width] is a fraction of the page width. */
 class Stroke(val color: Int, val width: Float, val marker: Boolean, val points: FloatArray)
 
 /** What the owner wrote on one page of the calendar. */

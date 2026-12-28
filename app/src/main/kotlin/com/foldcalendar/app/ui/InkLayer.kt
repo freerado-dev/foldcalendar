@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,10 +63,10 @@ class Pen {
     fun close() { on = false; history.clear(); undos = 0 }
 }
 
-private fun DrawScope.draw(s: Stroke) {
+private fun DrawScope.draw(s: Stroke, tall: Float) {
     val n = s.points.size / 2
     if (n == 0) return
-    fun at(i: Int) = Offset(s.points[2 * i] * size.width, s.points[2 * i + 1] * size.height)
+    fun at(i: Int) = Offset(s.points[2 * i] * size.width, s.points[2 * i + 1] * tall)
     // Black ink on night paper would disappear.
     val c = Color(s.color).let { if (C.p.dark && s.color == PEN_COLORS[0]) C.Ink else it }.copy(alpha = if (s.marker) 0.32f else 1f)
     val w = s.width * size.width
@@ -82,6 +83,11 @@ private fun DrawScope.draw(s: Stroke) {
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun InkLayer(data: PageData, pen: Pen, store: PageStore, active: Boolean) {
+    // Print on a day page is laid out from the top in units of its width, so ink follows it on both displays;
+    // a drawing reaching below a shorter page is squeezed to fit. Tables fill the page, their ink stretches along.
+    val day = data.key.startsWith("D")
+    val low = remember(data.strokes) { data.strokes.maxOfOrNull { s -> (1 until s.points.size step 2).maxOf { s.points[it] } } ?: 0f }.let { rememberUpdatedState(it) }
+    fun tall(w: Float, h: Float) = if (!day) h else if (low.value * w > h) h / low.value else w
     var live by remember(data) { mutableStateOf<Stroke?>(null) }
     val m = if (!active || !pen.on) Modifier else Modifier.pointerInput(data) {
         awaitEachGesture {
@@ -89,10 +95,11 @@ fun InkLayer(data: PageData, pen: Pen, store: PageStore, active: Boolean) {
             val nib = pen.nib
             pen.remember(data)
             val pts = ArrayList<Float>()
-            fun add(o: Offset) { pts += (o.x / size.width).coerceIn(0f, 1f); pts += (o.y / size.height).coerceIn(0f, 1f) }
+            val t = tall(size.width.toFloat(), size.height.toFloat())
+            fun add(o: Offset) { pts += (o.x / size.width).coerceIn(0f, 1f); pts += o.y.coerceIn(0f, size.height.toFloat()) / t }
             fun rub(o: Offset) {
-                val r = 14.dp.toPx()
-                val keep = data.strokes.filterNot { s -> (0 until s.points.size / 2).any { hypot(s.points[2 * it] * size.width - o.x, s.points[2 * it + 1] * size.height - o.y) < r } }
+                val r = 14.dp.toPx(); val y = tall(size.width.toFloat(), size.height.toFloat())
+                val keep = data.strokes.filterNot { s -> (0 until s.points.size / 2).any { hypot(s.points[2 * it] * size.width - o.x, s.points[2 * it + 1] * y - o.y) < r } }
                 if (keep.size != data.strokes.size) store.setStrokes(data, keep)
             }
             fun now() = Stroke(pen.color, if (nib == Nib.MARKER) 0.035f else 0.0065f, nib == Nib.MARKER, pts.toFloatArray())
@@ -110,8 +117,9 @@ fun InkLayer(data: PageData, pen: Pen, store: PageStore, active: Boolean) {
         }
     }
     if (data.strokes.isNotEmpty() || (active && pen.on)) Canvas(m.fillMaxSize().clipToBounds()) {
-        data.strokes.forEach { draw(it) }
-        live?.let { draw(it) }
+        val t = tall(size.width, size.height)
+        data.strokes.forEach { draw(it, t) }
+        live?.let { draw(it, t) }
     }
 }
 
