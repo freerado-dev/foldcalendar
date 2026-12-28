@@ -14,9 +14,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -99,11 +101,11 @@ private fun Cell(d: LocalDate, b: Book) = Column(Modifier.fillMaxSize().padding(
     }
     val list = b.on(d)
     if (list.isNotEmpty()) BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().padding(top = u(0.5f))) {
-        val row = u(4f)
+        val row = u(4.4f)
         val fit = (maxHeight / row).toInt()
         val shown = if (list.size <= fit) list.size else (fit - 1).coerceAtLeast(0)
         Column {
-            list.take(shown).forEach { HandText(it.name, 3.6f, b, color = b.ink(it), line = 4f / 3.6f, ellipsis = false) }
+            list.take(shown).forEach { HandText(it.name, 3.6f, b, Modifier.height(row).wrapContentHeight(unbounded = true), b.ink(it), ellipsis = false) }
             if (list.size > shown && fit > 0) T("+${list.size - shown}", 2.8f, color = C.Muted, line = 1.3f)
         }
     }

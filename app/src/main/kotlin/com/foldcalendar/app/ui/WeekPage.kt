@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -144,7 +145,7 @@ private fun Weekend(d: LocalDate, b: Book, modifier: Modifier) = Column(modifier
             shown.forEach { e ->
                 Row(Modifier.fillMaxWidth().height(u(5.4f)).tap("Udalosť") { b.onEvent(e) }, verticalAlignment = Alignment.CenterVertically) {
                     if (!e.allDay && e.firstDay == d) T("${e.time} ", 3.1f, color = C.Muted, weight = FontWeight.SemiBold)
-                    HandText(e.name, 4.3f, b, color = b.ink(e))
+                    HandText(e.name, 4.3f, b, Modifier.wrapContentHeight(unbounded = true), b.ink(e))
                 }
             }
             if (list.size > shown.size) T("+${list.size - shown.size}", 3.2f, color = C.Muted)
