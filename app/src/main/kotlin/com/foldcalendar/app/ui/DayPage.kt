@@ -51,7 +51,7 @@ fun DayPage(d: LocalDate, b: Book, onHead: (() -> Unit)? = null) {
     Column(Modifier.fillMaxSize().padding(horizontal = u(6f)).padding(top = u(4f), bottom = u(3f))) {
         Row(if (onHead != null) Modifier.tap("Otvoriť deň", onHead) else Modifier, verticalAlignment = Alignment.CenterVertically) {
             T(
-                "${d.dayOfMonth}", 27f, Modifier.circled(d == b.today, 0.60f).padding(horizontal = u(1f)), if (red) C.Red else C.Ink, Serif, FontWeight.SemiBold,
+                "${d.dayOfMonth}", 27f, Modifier.padding(horizontal = u(1.5f)).circled(d == b.today, 0.55f).padding(horizontal = u(1f)), if (red) C.Red else C.Ink, Serif, FontWeight.SemiBold,
                 spacing = (-LocalU.current * 0.6f).sp, line = 1.02f, ellipsis = false,
             )
             Spacer(Modifier.width(u(5f)))

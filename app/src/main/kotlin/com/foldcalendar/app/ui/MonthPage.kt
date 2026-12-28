@@ -92,7 +92,7 @@ fun MonthPage(first: LocalDate, chosen: LocalDate?, b: Book) {
 @Composable
 private fun Cell(d: LocalDate, b: Book) = Column(Modifier.fillMaxSize().padding(horizontal = u(0.7f), vertical = u(0.7f))) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        T("${d.dayOfMonth}", 5f, Modifier.padding(start = u(0.6f)).circled(d == b.today, 0.72f), if (Holidays.red(d)) C.Red else C.Ink, Serif, FontWeight.SemiBold, line = 1.1f, ellipsis = false)
+        T("${d.dayOfMonth}", 5f, Modifier.padding(start = u(0.6f)).circled(d == b.today, 0.62f), if (Holidays.red(d)) C.Red else C.Ink, Serif, FontWeight.SemiBold, line = 1.1f, ellipsis = false)
         Spacer(Modifier.weight(1f))
         // Something is written on that day's page.
         if (b.pages.has(View.DAY, Pages.of(View.DAY, d))) Box(Modifier.padding(end = u(0.6f)).size(u(1.3f)).clip(CircleShape).background(C.Hand))

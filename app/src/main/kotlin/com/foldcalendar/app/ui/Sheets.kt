@@ -80,15 +80,21 @@ import java.time.LocalTime
 fun Chip(text: String, selected: Boolean = false, modifier: Modifier = Modifier, dot: Color? = null, onClick: () -> Unit) = Row(
     modifier.clip(CircleShape).background(if (selected) C.Print else C.Soft).clickable(onClick = onClick).padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically,
 ) {
-    if (dot != null) { Box(Modifier.size(10.dp).clip(CircleShape).background(dot)); Spacer(Modifier.width(7.dp)) }
+    if (dot != null) { Box(Modifier.size(10.dp).clip(CircleShape).background(dot).border(1.dp, C.Muted.copy(alpha = 0.5f), CircleShape)); Spacer(Modifier.width(7.dp)) }
     Text(text, fontSize = 14.sp, color = if (selected) C.OnPrint else C.Ink, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Bottom(onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) = ModalBottomSheet(
+private fun Bottom(onDismiss: () -> Unit, head: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) = ModalBottomSheet(
     onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = C.Page, contentColor = C.Ink,
-) { Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 22.dp).padding(bottom = 20.dp), content = content) }
+) {
+    Column(Modifier.fillMaxWidth().imePadding()) {
+        // The buttons stay in reach above the keyboard.
+        if (head != null) Box(Modifier.padding(horizontal = 22.dp).padding(bottom = 10.dp)) { head() }
+        Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).navigationBarsPadding().padding(horizontal = 22.dp).padding(bottom = 20.dp), content = content)
+    }
+}
 
 @Composable
 private fun Title(t: String) = Text(t, fontFamily = Serif, fontWeight = FontWeight.SemiBold, fontSize = 25.sp, color = C.Ink)
@@ -198,12 +204,12 @@ fun EditSheet(start: Draft, store: CalendarStore, onDismiss: () -> Unit) {
     fun from(t: LocalDateTime) { d = d.copy(from = t, to = t.plus(Duration.between(d.from, d.to))) }
     fun day(t: LocalDateTime) = "${WEEKDAYS_SHORT[t.dayOfWeek.value - 1]} ${t.dayOfMonth}. ${t.monthValue}. ${t.year}"
     val ready = title.text.isNotBlank()
-    Bottom(onDismiss) {
+    Bottom(onDismiss, head = {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.weight(1f)) { Title(if (old == null) "Nová udalosť" else "Upraviť udalosť") }
             Chip("Uložiť", ready) { if (ready) { store.save(d.copy(title = title.text), d.reminder != start.reminder); onDismiss() } }
         }
-        Spacer(Modifier.height(14.dp))
+    }) {
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.Soft).border(1.dp, C.Line, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) {
             if (title.text.isEmpty()) Text("Čo máš v pláne?", color = C.Muted, fontSize = 20.sp)
             BasicTextField(
@@ -250,8 +256,7 @@ fun NoteSheet(store: PageStore, key: String, title: String, hand: HandFont, onDi
     var v by remember { mutableStateOf(TextFieldValue(page.text, TextRange(page.text.length))) }
     val focus = remember { FocusRequester() }
     LaunchedEffect(Unit) { delay(350); runCatching { focus.requestFocus() } }
-    Bottom(onDismiss) {
-        Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { Title(title) }; Chip("Hotovo", true, onClick = onDismiss) }
+    Bottom(onDismiss, head = { Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.weight(1f)) { Title(title) }; Chip("Hotovo", true, onClick = onDismiss) } }) {
         BasicTextField(
             v, { v = it; if (it.text != page.text) store.setText(page, it.text) },
             Modifier.fillMaxWidth().padding(top = 10.dp).heightIn(min = 240.dp).focusRequester(focus),

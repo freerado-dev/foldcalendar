@@ -94,8 +94,9 @@ fun DrawScope.penCircle(c: Offset, rx: Float, ry: Float, color: Color, width: Fl
 }
 
 fun Modifier.circled(on: Boolean, grow: Float = 0.62f): Modifier = if (!on) this else drawBehind {
-    val r = maxOf(size.width, size.height * 0.8f) * grow
-    penCircle(center, r, minOf(r, size.height * 0.55f).coerceAtLeast(r * 0.72f), C.Red, 1.7.dp.toPx())
+    // Sized by the figures themselves: a tight oval that never leaves the page.
+    val r = maxOf(size.width, size.height * 0.62f) * grow
+    penCircle(center, r, minOf(r, size.height * 0.47f), C.Red, 1.7.dp.toPx())
 }
 
 /** Ruled lines of a notes area. */

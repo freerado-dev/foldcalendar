@@ -84,7 +84,7 @@ private fun DayHead(d: LocalDate, b: Book, modifier: Modifier, whole: Boolean = 
     val red = Holidays.red(d); val today = d == b.today
     Column(modifier.clipToBounds().tap("Otvoriť deň") { b.onDay(d) }) {
         Caps(WEEKDAYS_SHORT[d.dayOfWeek.value - 1], 3.4f, color = if (red) C.Red else if (today) C.Print else C.Muted)
-        T("${d.dayOfMonth}", 9f, Modifier.padding(start = u(1f), top = u(0.6f), bottom = u(0.8f)).circled(today, 0.66f), if (red) C.Red else C.Ink, Serif, FontWeight.SemiBold, line = 1f, ellipsis = false)
+        T("${d.dayOfMonth}", 9f, Modifier.padding(start = u(if (today) 1.8f else 0f), top = u(0.6f), bottom = u(0.8f)).circled(today, 0.62f), if (red) C.Red else C.Ink, Serif, FontWeight.SemiBold, line = 1f, ellipsis = false)
         val h = Holidays.of(d)
         if (h != null) T(h.name, 3f, color = if (h.off) C.Red else C.Muted, weight = FontWeight.SemiBold)
         else if (b.prefs.nameDays) T(nameDay(d), 3.2f, color = C.Print)
@@ -127,7 +127,7 @@ private fun HourColumn(d: LocalDate, from: Int, to: Int, b: Book, modifier: Modi
                     .tap("Udalosť") { b.onEvent(e) }.padding(start = 4.dp)
             ) {
                 val lines = (tall / u(4.6f)).toInt().coerceIn(1, 6)
-                HandText(e.name, 4.3f, b, color = ink, lines = lines, line = 1.02f)
+                HandText(e.name, 3.9f, b, color = ink, lines = lines, line = 1.02f)
             }
         }
     }

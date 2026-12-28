@@ -195,12 +195,16 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
                             ) { i, interactive, m ->
                                 Sheet(spread, i % 2 == 1, m) {
                                     var key = pages.key(v, i)
+                                    // Room for the fold.
+                                    val inner = if (spread) 9.dp else 0.dp
+                                    Box(Modifier.fillMaxSize().padding(start = if (i % 2 == 1) inner else 0.dp, end = if (i % 2 == 0) inner else 0.dp)) {
                                     when (v) {
                                         View.DAY -> DayPage(Pages.first(v, i), b)
                                         View.WEEK -> WeekPage(Pages.first(v, i).monday(), i % 2 == 1, b)
                                         View.MONTH -> if (spread && i % 2 == 1) { val d = chosen(i); key = pages.key(View.DAY, Pages.of(View.DAY, d)); DayPage(d, b) { show(View.DAY, d) } }
                                             else MonthPage(month(i), if (spread) chosen(i) else null, b)
                                         View.YEAR -> { val y = Pages.first(v, i).year; if (spread) YearPage(y, if (i % 2 == 0) 1..6 else 7..12, b) else { key += "all"; YearPage(y, 1..12, b) } }
+                                    }
                                     }
                                     InkLayer(pages.byKey(key), pen, pages, interactive)
                                 }
@@ -289,7 +293,7 @@ private fun Tabs(left: Boolean, months: IntRange, current: Int?, modifier: Modif
             Modifier.offset(x = if (left) maxWidth - slack - w else slack, y = gap + h * (m - 1)).size(w, h - 2.dp)
                 .clip(shape).background(if (on) C.Page else C.Soft).border(1.dp, C.Line, shape).clickable { onPick(m) }.semantics { contentDescription = MONTHS[m - 1] },
             contentAlignment = Alignment.Center,
-        ) { Text(SHORT[m - 1], fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = with(LocalDensity.current) { (if (big) 12.dp else 9.5.dp).toSp() }, color = if (on) C.Red else C.Muted, maxLines = 1, softWrap = false) }
+        ) { Text(SHORT[m - 1], fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = with(LocalDensity.current) { (if (big) 12.dp else 8.5.dp).toSp() }, color = if (on) C.Red else C.Muted, maxLines = 1, softWrap = false) }
     }
 }
 

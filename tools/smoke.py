@@ -59,6 +59,7 @@ def seed():
     d = datetime.datetime(mon.year, mon.month, mon.day, tzinfo=datetime.timezone.utc)
     for off, n, t in ((1, 1, "Nakupny zoznam"), (8, 5, "Dovolenka hory")):
         a = int((d + datetime.timedelta(days=off)).timestamp() * 1000); insert(CAL + "/events", calendar_id=1, title=t, dtstart=a, dtend=a + n * 86400000, eventTimezone="UTC", allDay=1, description="mlieko, chlieb, maslo")
+def dump(what): log.write(what + "\n" + sh("shell content query --uri content://com.android.calendar/events --projection _id:title:dtstart:dtend:duration:rrule:allDay:eventStatus:deleted:original_id:hasAlarm") + sh("shell content query --uri content://com.android.calendar/reminders") + "\n"); log.flush()
 def size(w, h, dens): sh(f"shell wm size {w}x{h}"); sh(f"shell wm density {dens}"); time.sleep(3)
 def start(): sh(f"shell am start -W -n {APP}/.MainActivity"); time.sleep(3)
 def views(p):
@@ -70,23 +71,25 @@ def first():
 def phone():
     tap("Týždeň"); tap("Ďalšia strana"); time.sleep(1); shot("phone-week-right"); tap("Deň"); tap("Dnes *"); time.sleep(1)
     sh('shell "input motionevent DOWN 900 900"'); [sh(f"shell input motionevent MOVE {x} 900") for x in range(860, 420, -40)]; shot("phone-leaf"); sh("shell input motionevent UP 440 900"); time.sleep(2); shot("phone-leaf-done"); tap("Dnes *"); time.sleep(1)
-    tap("Pridať udalosť"); time.sleep(1); sh("shell input text 'Kino'"); time.sleep(1); shot("phone-new"); tap("Uložiť"); time.sleep(2); shot("phone-saved")
-    tap("Zubar"); shot("phone-event"); tap("Vymazať"); shot("phone-delete"); back(); back()
-    tap("Poznámky…"); time.sleep(1); sh("shell input text 'Kupit%skvety%sa%szavolat%sdomov.%sNezabudnut%sna%sbalik!'"); shot("phone-note"); tap("Hotovo"); shot("phone-noted")
-    tap("Písať perom"); path([(300, 1100), (420, 1040), (560, 1120), (700, 1050)]); shot("phone-pen"); tap("Hotovo")
+    tap("Pridať udalosť"); time.sleep(1); sh("shell input text 'Kino'"); back(); shot("phone-new"); tap("Každý týždeň"); tap("Uložiť"); time.sleep(2); shot("phone-saved"); dump("after insert")
+    tap("Zubar"); shot("phone-event"); tap("Upraviť"); time.sleep(1); tap("10:00"); shot("phone-time"); back(); tap("Celý deň"); shot("phone-edit"); tap("Uložiť"); time.sleep(2); shot("phone-edited"); dump("Zubar all day")
+    tap("Trening"); tap("Vymazať"); tap("Vymazať", True); time.sleep(2); tap("Kino"); shot("phone-series"); tap("Vymazať"); shot("phone-series-delete"); tap("Len tento"); time.sleep(2); shot("phone-deleted"); dump("deleted")
+    tap("Poznámky…"); time.sleep(1); sh("shell input text 'Kupit%skvety%sa%szavolat%sdomov.%sNezabudnut%sna%sbalik!'"); shot("phone-note"); tap("Hotovo"); time.sleep(1); shot("phone-noted")
+    tap("Písať perom"); path([(300, 1100), (420, 1040), (560, 1120), (700, 1050)]); tap("Zvýrazňovač"); path([(200, 800), (500, 800)]); shot("phone-pen"); tap("Späť"); shot("phone-pen-undo"); tap("Hotovo")
+    sh(f"shell am force-stop {APP}"); start(); xy(500, 700); time.sleep(3); tap("Deň"); shot("phone-restart")
     tap("Hľadať"); time.sleep(1); tap("Názov*"); sh("shell input text 'obje'"); time.sleep(1); shot("phone-search"); back(); back()
-    tap("Nastavenia"); shot("phone-settings"); swipe(500, 1300, 500, 300); swipe(500, 1300, 500, 300); shot("phone-settings2"); tap("Ľadový"); back()
+    tap("Nastavenia"); shot("phone-settings"); tap("Ľadový"); back(); time.sleep(1); shot("phone-ice"); tap("Týždeň"); tap("Ďalšia strana"); tap("Ďalšia strana"); time.sleep(1); shot("phone-ice-week"); tap("Dnes *"); tap("Nastavenia"); tap("Krémový"); back()
 def wide():
     size(2184, 1968, 380); start(); shot("wide-as-is"); views("wide"); tap("Mesiac")
     xy(500, 900); shot("wide-month-pick"); tap("Týždeň"); tap("Ďalšia strana"); time.sleep(1); shot("wide-week-next"); tap("Dnes *"); time.sleep(1)
-    sh('shell "input motionevent DOWN 1900 900"'); [sh(f"shell input motionevent MOVE {x} 900") for x in range(1850, 1050, -60)]; shot("wide-leaf"); sh("shell input motionevent UP 1060 900"); time.sleep(2)
+    sh('shell "input motionevent DOWN 1700 900; ' + "".join(f"input motionevent MOVE {x} 900; " for x in range(1640, 900, -60)) + '"'); shot("wide-leaf"); sh("shell input motionevent UP 920 900"); time.sleep(2); shot("wide-leaf-done")
     tap("Deň"); tap("Marec"); time.sleep(1); shot("wide-tab"); tap("Dnes *"); time.sleep(1); tap("Pridať udalosť"); shot("wide-new"); back(); back()
 def night():
     sh("shell cmd uimode night yes"); time.sleep(2); tap("Deň"); shot("wide-night"); tap("Mesiac"); shot("wide-night-month"); sh("shell cmd uimode night no"); time.sleep(1)
 def other():
     size(1968, 2184, 380); tap("Mesiac"); shot("tall-month"); tap("Deň"); shot("tall-day")
     sh("shell settings put system font_scale 1.3"); time.sleep(2); size(1080, 1728, 420); shot("phone-bigfont"); tap("Týždeň"); shot("phone-bigfont-week"); sh("shell settings put system font_scale 1.0")
-    sh(f"shell am start -a android.intent.action.VIEW -d content://com.android.calendar/time/{int(now.timestamp() * 1000) + 40 * 86400000} {APP}"); time.sleep(2); shot("jump")
+    log.write(sh(f"shell am start -W -a android.intent.action.VIEW -d content://com.android.calendar/time/{int(now.timestamp() * 1000) + 40 * 86400000} {APP}")); time.sleep(2); shot("jump")
     size(1728, 1080, 420); shot("cover-landscape")
 for f in (first, phone, wide, night, other): step(f)
 open("shots/crash.txt", "w").write(sh("logcat -d -b crash")[-20000:]); open("shots/app.txt", "w").write(sh("logcat -d -s FoldCalendar")[-8000:])
