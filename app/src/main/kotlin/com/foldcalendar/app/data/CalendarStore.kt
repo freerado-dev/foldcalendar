@@ -200,9 +200,16 @@ class CalendarStore(private val ctx: Context, private val prefs: Prefs, private 
         when {
             // A series the account doesn't know yet can't carry exceptions; the day is left out of its rule instead.
             e.repeats && onlyThis && !synced(e.id) -> {
-                val old = cr.query(uri, arrayOf(Events.EXDATE), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }.orEmpty()
                 val day = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC).format(java.time.Instant.ofEpochMilli(e.begin))
-                if (cr.update(uri, ContentValues().apply { put(Events.EXDATE, if (old.isBlank()) day else "$old,$day") }, null, null) == 0) error("exdate")
+                // The provider works out the days again only when it gets the start and the rule as well.
+                val v = ContentValues()
+                cr.query(uri, arrayOf(Events.EXDATE, Events.DTSTART, Events.RRULE, Events.DURATION, Events.EVENT_TIMEZONE, Events.ALL_DAY), null, null, null)?.use { c ->
+                    if (!c.moveToFirst()) error("series")
+                    val old = c.getString(0).orEmpty()
+                    v.put(Events.EXDATE, if (old.isBlank()) day else "$old,$day")
+                    v.put(Events.DTSTART, c.getLong(1)); v.put(Events.RRULE, c.getString(2)); v.put(Events.DURATION, c.getString(3)); v.put(Events.EVENT_TIMEZONE, c.getString(4)); v.put(Events.ALL_DAY, c.getInt(5))
+                }
+                if (cr.update(uri, v, null, null) == 0) error("exdate")
             }
             e.repeats && onlyThis -> cr.insert(
                 ContentUris.withAppendedId(Events.CONTENT_EXCEPTION_URI, e.id),
