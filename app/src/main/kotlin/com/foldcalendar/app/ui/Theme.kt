@@ -134,16 +134,17 @@ val HANDS = listOf(
 
 /** Writing for events and notes; "label" = printed in the type of the labels. */
 fun handOf(id: String, size: Int = 1): HandFont {
-    val h = if (id == "label") HandFont("label", "Ako popisky", F.label.family, 1f * F.label.label.coerceAtLeast(0.82f)) else HANDS.firstOrNull { it.id == id } ?: HANDS[0]
+    val h = if (id == "head") HandFont("head", "Ako nadpisy", F.head.family, 0.86f * F.head.head)
+        else if (id == "label") HandFont("label", "Ako popisky", F.label.family, 1f * F.label.label.coerceAtLeast(0.82f)) else HANDS.firstOrNull { it.id == id } ?: HANDS[0]
     val k = when (size) { 0 -> 0.88f; 2 -> 1.12f; else -> 1f }
     return if (k == 1f) h else HandFont(h.id, h.name, h.family, h.scale * k)
 }
 
-/** Ready-made sets: name, headings, labels, writing. */
+/** Ready-made sets: name, headings, labels, events, notes. */
 val SETS = listOf(
-    listOf("Klasika", "source", "barlow", "caveat"), listOf("Elegancia", "playfair", "josefin", "dancing"), listOf("Zápisník", "lora", "nunito", "patrick"),
-    listOf("Moderná", "dmsans", "dmsans", "label"), listOf("Retro", "robotoslab", "oswald", "reenie"), listOf("Písací stroj", "courier", "courier", "label"),
-    listOf("Školská", "comfortaa", "quicksand", "playwrite"), listOf("Kniha", "garamond", "garamond", "marck"),
+    listOf("Klasika", "source", "barlow", "patrick", "caveat"), listOf("Elegancia", "playfair", "josefin", "head", "dancing"), listOf("Zápisník", "lora", "nunito", "kalam", "patrick"),
+    listOf("Moderná", "dmsans", "dmsans", "label", "caveat"), listOf("Retro", "robotoslab", "oswald", "label", "reenie"), listOf("Písací stroj", "courier", "courier", "label", "indie"),
+    listOf("Školská", "comfortaa", "quicksand", "pangolin", "playwrite"), listOf("Kniha", "garamond", "garamond", "head", "marck"),
 )
 val TINTS = listOf(0L, 0xFF2B4478, 0xFF2F5BEA, 0xFF1C6873, 0xFF2E7D4F, 0xFF5B4796, 0xFF99395A, 0xFF8C1C2C, 0xFFB8632E, 0xFF6B4E35, 0xFF1C1D21).map { it.toInt() }
 

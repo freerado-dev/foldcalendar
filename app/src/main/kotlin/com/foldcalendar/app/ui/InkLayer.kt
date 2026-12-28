@@ -24,7 +24,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +58,7 @@ class Pen {
     private val history = ArrayDeque<Pair<PageData, List<Stroke>>>()
     var undos by mutableIntStateOf(0); private set
     fun remember(p: PageData) { history.addLast(p to p.strokes); if (history.size > 60) history.removeFirst(); undos = history.size }
+    fun forget() { history.removeLastOrNull(); undos = history.size }
     fun undo(store: PageStore) { val (p, s) = history.removeLastOrNull() ?: return; store.setStrokes(p, s); undos = history.size }
     fun close() { on = false; history.clear(); undos = 0 }
 }
@@ -82,12 +82,11 @@ private fun DrawScope.draw(s: Stroke, tall: Float) {
 /** Drawings of one page; takes the finger only while the pen is in hand. */
 @OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
-fun InkLayer(data: PageData, pen: Pen, store: PageStore, active: Boolean) {
+fun InkLayer(data: PageData, pen: Pen, store: PageStore, active: Boolean, place: Modifier = Modifier.fillMaxSize()) {
     // Print on a day page is laid out from the top in units of its width, so ink follows it on both displays;
-    // a drawing reaching below a shorter page is squeezed to fit. Tables fill the page, their ink stretches along.
+    // the page grows when a drawing reaches lower than the display. Tables fill the page, their ink stretches along.
     val day = data.key.startsWith("D")
-    val low = remember(data.strokes) { data.strokes.maxOfOrNull { s -> (1 until s.points.size step 2).maxOf { s.points[it] } } ?: 0f }.let { rememberUpdatedState(it) }
-    fun tall(w: Float, h: Float) = if (!day) h else if (low.value * w > h) h / low.value else w
+    fun tall(w: Float, h: Float) = if (day) w else h
     var live by remember(data) { mutableStateOf<Stroke?>(null) }
     val m = if (!active || !pen.on) Modifier else Modifier.pointerInput(data) {
         awaitEachGesture {
@@ -105,7 +104,15 @@ fun InkLayer(data: PageData, pen: Pen, store: PageStore, active: Boolean) {
             fun now() = Stroke(pen.color, if (nib == Nib.MARKER) 0.035f else 0.0065f, nib == Nib.MARKER, pts.toFloatArray())
             add(down.position); if (nib == Nib.ERASER) rub(down.position) else live = now()
             while (true) {
-                val c = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
+                val ev = awaitPointerEvent()
+                // A second finger moves the page; what the first one began doesn't count.
+                if (ev.changes.count { it.pressed } >= 2) {
+                    live = null
+                    if (nib != Nib.ERASER) pen.forget()
+                    do { val rest = awaitPointerEvent() } while (rest.changes.any { it.pressed })
+                    return@awaitEachGesture
+                }
+                val c = ev.changes.firstOrNull { it.id == down.id } ?: break
                 if (nib == Nib.ERASER) rub(c.position) else {
                     c.historical.forEach { add(it.position) }; add(c.position); live = now()
                 }
@@ -116,7 +123,7 @@ fun InkLayer(data: PageData, pen: Pen, store: PageStore, active: Boolean) {
             live = null
         }
     }
-    if (data.strokes.isNotEmpty() || (active && pen.on)) Canvas(m.fillMaxSize().clipToBounds()) {
+    if (data.strokes.isNotEmpty() || (active && pen.on)) Canvas(place.then(m).clipToBounds()) {
         val t = tall(size.width, size.height)
         data.strokes.forEach { draw(it, t) }
         live?.let { draw(it, t) }

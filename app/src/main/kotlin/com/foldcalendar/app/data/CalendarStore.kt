@@ -125,7 +125,7 @@ class CalendarStore(private val ctx: Context, private val prefs: Prefs, private 
                 while (d <= last) { map.getOrPut(d) { ArrayList(4) } += e; d = d.plusDays(1) }
             }
         }
-        map.values.forEach { l -> l.sortWith(compareBy({ !it.allDay }, { it.begin }, { it.title })) }
+        map.forEach { (d, l) -> l.sortWith(compareBy({ !it.whole(d) }, { it.begin }, { it.title })) }
         return map
     }
 

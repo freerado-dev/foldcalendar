@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -112,7 +113,9 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
     var page by rememberSaveable { mutableIntStateOf(Pages.of(view, anchor)) }
     LaunchedEffect(anchor.year) { events.around(anchor) }
 
-    fun show(v: View, d: LocalDate) { val day = d.coerceIn(Pages.START, Pages.END); page = Pages.of(v, day); viewId = v.ordinal; anchorDay = day.toEpochDay() }
+    /** Where each day in sight is scrolled to; kept here so that a leaf being turned doesn't jump. */
+    val scrolls = remember { HashMap<Int, ScrollState>() }
+    fun show(v: View, d: LocalDate) { scrolls.clear(); val day = d.coerceIn(Pages.START, Pages.END); page = Pages.of(v, day); viewId = v.ordinal; anchorDay = day.toEpochDay() }
     LaunchedEffect(jump) { if (jump != null) { show(View.DAY, jump); onJumped() } }
 
     val pen = remember { Pen() }
@@ -147,12 +150,13 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
         fun landed(p: Int) {
             page = p
             val shown = p until p + step
+            scrolls.keys.retainAll((shown.map { Pages.of(View.DAY, Pages.first(view, it)) } + Pages.of(View.DAY, anchor)).toSet()) // other days open from the top
             if (shown.none { Pages.contains(view, it, anchor) }) anchorDay = (if (shown.any { Pages.contains(view, it, today) }) today else Pages.first(view, p)).toEpochDay()
         }
         fun go(delta: Int) { val p = target + delta * step; if (p in 0..Pages.max(view)) landed(p) }
 
         val b = Book(
-            prefs, events, pages, now, handOf(prefs.font, prefs.handSize),
+            prefs, events, pages, now, handOf(prefs.font, prefs.handSize), handOf(prefs.eventFont, prefs.eventSize),
             // On a spread a tap in the month table brings the day to the right page, a second one opens it.
             onDay = { d -> if (view == View.MONTH && spread && d != chosen(target)) { page = Pages.of(View.MONTH, d); anchorDay = d.toEpochDay() } else show(View.DAY, d) },
             onMonth = { show(View.MONTH, if (it.year == anchor.year && it.month == anchor.month) anchor else if (it.year == today.year && it.month == today.month) today else it) },
@@ -199,16 +203,19 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
                                     var key = pages.key(v, i)
                                     // Room for the fold.
                                     val inner = if (spread) 9.dp else 0.dp
-                                    Box(Modifier.fillMaxSize().padding(start = if (i % 2 == 1) inner else 0.dp, end = if (i % 2 == 0) inner else 0.dp)) {
+                                    val left = if (i % 2 == 1) inner else 0.dp; val right = inner - left
+                                    // Day pages scroll and carry their ink along, so they take care of both themselves.
+                                    val day = v == View.DAY || (v == View.MONTH && spread && i % 2 == 1)
+                                    Box(Modifier.fillMaxSize().then(if (day) Modifier else Modifier.padding(start = left, end = right))) {
                                     when (v) {
-                                        View.DAY -> DayPage(Pages.first(v, i), b)
+                                        View.DAY -> DayPage(Pages.first(v, i), b, scrolls.getOrPut(i) { ScrollState(0) }, pen, interactive, left, right)
                                         View.WEEK -> WeekPage(Pages.first(v, i).monday(), i % 2 == 1, b)
-                                        View.MONTH -> if (spread && i % 2 == 1) { val d = chosen(i); key = pages.key(View.DAY, Pages.of(View.DAY, d)); DayPage(d, b) { show(View.DAY, d) } }
+                                        View.MONTH -> if (spread && i % 2 == 1) { val d = chosen(i); val n = Pages.of(View.DAY, d); DayPage(d, b, scrolls.getOrPut(n) { ScrollState(0) }, pen, interactive, left, right) { show(View.DAY, d) } }
                                             else MonthPage(month(i), if (spread) chosen(i) else null, b)
                                         View.YEAR -> { val y = Pages.first(v, i).year; if (spread) YearPage(y, if (i % 2 == 0) 1..6 else 7..12, b) else { key += "all"; YearPage(y, 1..12, b) } }
                                     }
                                     }
-                                    InkLayer(pages.byKey(key), pen, pages, interactive)
+                                    if (!day) InkLayer(pages.byKey(key), pen, pages, interactive)
                                 }
                             }
                         }

@@ -21,6 +21,8 @@ data class Ev(
     val stop: LocalDateTime get() = LocalDateTime.ofInstant(Instant.ofEpochMilli(end), zone)
     val firstDay: LocalDate get() = start.toLocalDate()
     val lastDay: LocalDate get() = if (end <= begin) firstDay else LocalDateTime.ofInstant(Instant.ofEpochMilli(end - 1), zone).toLocalDate()
+    /** Fills the whole of day [d]: marked so, or a long event that began earlier and ends later. */
+    fun whole(d: LocalDate) = allDay || (firstDay < d && stop.toLocalDate() > d)
     val time: String get() = clock(start)
     val name: String get() = title.ifBlank { "Bez názvu" }
 }

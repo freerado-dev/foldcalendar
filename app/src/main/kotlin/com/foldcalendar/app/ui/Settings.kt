@@ -85,7 +85,7 @@ import java.time.LocalDate
 
 private enum class Group(val title: String, val about: String, val icon: ImageVector) {
     LOOK("Vzhľad", "Téma, farby, papier, dnešok", Icons.Default.Palette),
-    TYPE("Písmo", "Nadpisy, popisky, rukopis", Icons.Default.TextFields),
+    TYPE("Písmo", "Nadpisy, popisky, udalosti, poznámky", Icons.Default.TextFields),
     COVER("Obálka a otvorenie", "Názov, meno, koža, prvá strana", Icons.Default.Book),
     PRINT("Čo je vytlačené", "Meniny, sviatky, slnko, hodiny", Icons.Default.Print),
     EVENTS("Udalosti", "Dĺžka, pripomienka, farby", Icons.Default.Event),
@@ -177,7 +177,7 @@ private fun <V> Options(items: List<Pair<V, String>>, on: V, onPick: (V) -> Unit
 /** A corner of a day page with the present choice of theme and type. */
 @Composable
 private fun Preview(p: Prefs) {
-    val hand = handOf(p.font, p.handSize)
+    val hand = handOf(p.font, p.handSize); val eventHand = handOf(p.eventFont, p.eventSize)
     Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 12.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -192,10 +192,10 @@ private fun Preview(p: Prefs) {
             }
         }
         Rule(Modifier.padding(top = 8.dp), C.Print, 1.5.dp)
-        listOf("18:00" to "Večera u rodičov", "" to "Kúpiť ešte sviečky").forEach { (t, e) ->
+        listOf(Triple("18:00", "Večera u rodičov", eventHand), Triple("", "Kúpiť ešte sviečky", hand)).forEach { (t, e, f) ->
             Row(Modifier.fillMaxWidth().height(30.dp).drawBehind { paperRow(size.height, size.height) }, verticalAlignment = Alignment.CenterVertically) {
-                Text(t, Modifier.width(48.dp), fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = (15 * F.label.label).sp, color = C.Muted, maxLines = 1)
-                Text(e, fontFamily = hand.family, fontSize = (20 * hand.scale).sp, color = C.Hand, maxLines = 1, softWrap = false)
+                if (t.isNotEmpty()) Text(t, Modifier.width(48.dp), fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = (15 * F.label.label).sp, color = C.Muted, maxLines = 1)
+                Text(e, fontFamily = f.family, fontSize = (20 * f.scale).sp, color = C.Hand, maxLines = 1, softWrap = false)
             }
         }
     }
@@ -260,20 +260,26 @@ private fun FontRow(name: String, sample: String, family: FontFamily, scale: Flo
 @Composable
 private fun Type(p: Prefs) {
     Section("Hotové kombinácie")
-    Chips { SETS.forEach { (n, h, l, w) -> Chip(n, p.headFont == h && p.labelFont == l && p.font == w) { p.headFont = h; p.labelFont = l; p.font = w } } }
+    Chips { SETS.forEach { (n, h, l, e, w) -> Chip(n, p.headFont == h && p.labelFont == l && p.eventFont == e && p.font == w) { p.headFont = h; p.labelFont = l; p.eventFont = e; p.font = w } } }
     Section("Vlastný výber")
     var part by rememberSaveable { mutableIntStateOf(0) }
     Row(Modifier.fillMaxWidth().clip(CircleShape).background(C.Soft).border(1.dp, C.Line, CircleShape).padding(4.dp)) {
-        listOf("Nadpisy", "Celá apka", "Rukopis").forEachIndexed { i, t ->
+        listOf("Nadpisy", "Celá apka", "Udalosti", "Poznámky").forEachIndexed { i, t ->
             Box(Modifier.weight(1f).height(38.dp).clip(CircleShape).background(if (part == i) C.Card else Color.Transparent).clickable { part = i }, contentAlignment = Alignment.Center) {
-                Text(t, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = if (part == i) C.Print else C.Muted, maxLines = 1)
+                Text(t, fontSize = (16 * F.label.label).sp, fontWeight = FontWeight.SemiBold, color = if (part == i) C.Print else C.Muted, maxLines = 1)
             }
         }
     }
-    Hint(listOf("Veľké dátumy, mesiace a nadpisy.", "Popisky, meniny, tlačidlá, formuláre aj nastavenia.", "Udalosti, poznámky a meno na obálke.")[part])
+    Hint(listOf("Veľké dátumy, mesiace a nadpisy.", "Popisky, meniny, tlačidlá, formuláre aj nastavenia.", "Udalosti z kalendára vo všetkých pohľadoch.", "Tvoje poznámky a meno na obálke.")[part])
     when (part) {
         0 -> PRINTS.forEach { f -> FontRow(f.name, "Štvrtok 24. december", f.family, f.head, p.headFont == f.id) { p.headFont = f.id } }
         1 -> PRINTS.forEach { f -> FontRow(f.name, "Štefánia · Nová udalosť 18:30", f.family, f.label.coerceAtLeast(0.8f), p.labelFont == f.id) { p.labelFont = f.id } }
+        2 -> {
+            Section("Veľkosť")
+            Options(listOf(0 to "Malé", 1 to "Stredné", 2 to "Veľké"), p.eventSize) { p.eventSize = it }
+            Spacer(Modifier.height(10.dp))
+            (listOf(handOf("label"), handOf("head")) + HANDS).forEach { h -> FontRow(h.name, "Stretnutie u zubára", h.family, h.scale, p.eventFont == h.id) { p.eventFont = h.id } }
+        }
         else -> {
             Section("Veľkosť")
             Options(listOf(0 to "Malé", 1 to "Stredné", 2 to "Veľké"), p.handSize) { p.handSize = it }

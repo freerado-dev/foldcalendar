@@ -129,6 +129,24 @@ def find(what):
         if any(t == what for t, _ in nodes()): return tap(what)
         swipe(540, 1450, 540, 950, 500)
     log.write("MISSING " + what + "\n"); return False
+def full():
+    # A day that doesn't fit: whole days on top, many events, long notes and a drawing, all scrolling together.
+    mon = (now - datetime.timedelta(days=now.weekday())).replace(minute=0, second=0, microsecond=0)
+    def at(d, h, n, t, c=1):
+        a = int((mon + datetime.timedelta(days=d)).replace(hour=h).timestamp() * 1000); insert(CAL + "/events", calendar_id=c, title=t, dtstart=a, dtend=a + n * 3600000, eventTimezone="Europe/Bratislava")
+    for i in range(7, 19): at(0, i, 1, f"Udalost cislo {i}", 1 + i % 2)
+    at(-1, 20, 40, "Sluzobna cesta"); at(-1, 22, 13, "Nocna zmena")
+    a = int(datetime.datetime(now.year, now.month, now.day, tzinfo=datetime.timezone.utc).timestamp() * 1000) if now.weekday() == 0 else 0
+    if a: insert(CAL + "/events", calendar_id=1, title="Skuska celodenna", dtstart=a, dtend=a + 86400000, eventTimezone="UTC", allDay=1, eventLocation="Senica")
+    time.sleep(2); tap("Deň"); shot("full-top"); swipe(500, 1300, 500, 500, 300); time.sleep(1); shot("full-mid"); [swipe(500, 1300, 500, 400, 200) for _ in range(3)]; time.sleep(1); shot("full-end")
+    tap("Poznámky…"); time.sleep(1)
+    for i in range(12): sh(f"shell input text 'Poznamka%scislo%s{i}'"); sh("shell input keyevent 66")
+    tap("Hotovo"); time.sleep(1); [swipe(500, 1300, 500, 300, 200) for _ in range(5)]; time.sleep(1); shot("full-notes")
+    tap("Písať perom"); path([(300, 800), (500, 700), (700, 800)]); shot("full-ink"); tap("Hotovo"); swipe(500, 600, 500, 900, 600); time.sleep(1); shot("full-ink-moved")
+    sh('shell "input motionevent DOWN 900 900; ' + "".join(f"input motionevent MOVE {x} 900; " for x in range(860, 500, -40)) + '"'); shot("full-leaf"); sh("shell input motionevent UP 520 900"); time.sleep(2); shot("full-next"); tap("Predošlá strana"); time.sleep(2); shot("full-back")
+    tap("Mesiac"); shot("full-month"); tap("Týždeň"); shot("full-week")
+    tap("Nastavenia"); tap("Písmo"); swipe(500, 1500, 500, 700); tap("Udalosti", True); shot("full-set"); tap("Ako nadpisy"); shot("full-set2"); tap("Späť na nastavenia"); tap("Zavrieť nastavenia"); tap("Deň"); shot("full-font")
+    size(2184, 1968, 380); time.sleep(1); shot("full-wide"); swipe(600, 1300, 600, 700, 300); time.sleep(1); shot("full-wide-scrolled"); tap("Mesiac"); shot("full-wide-month"); swipe(1600, 1300, 1600, 500, 300); time.sleep(1); shot("full-wide-month-scrolled")
 def options():
     for n, (m, r) in enumerate((("Vyfarbený", "Bodky"), ("Podčiarknutý", "Štvorčeky"), ("Krúžok perom", "Čistý"))):
         tap("Nastavenia"); tap("Vzhľad"); find(m); find(r); shot("opt-look-" + str(n)); tap("Späť na nastavenia"); tap("Zavrieť nastavenia"); tap("Deň"); shot("opt-day-" + str(n)); tap("Mesiac"); shot("opt-month-" + str(n))
@@ -137,6 +155,6 @@ def options():
     tap("Späť na nastavenia"); tap("Ovládanie"); tap("List sa ohýba ako papier"); tap("Bočné chlopne s mesiacmi"); tap("Späť na nastavenia"); tap("Kalendáre"); tap("Praca"); shot("opt-cal"); tap("Späť na nastavenia"); tap("Písmo"); tap("Písací stroj"); tap("Späť na nastavenia"); tap("Zavrieť nastavenia"); views("opt-all")
     tap("Deň"); swipe(900, 900, 300, 900, 200); time.sleep(1); shot("opt-swiped"); tap("Pridať udalosť"); back(); shot("opt-new")
 import sys
-runs = [f for f in (first, phone, styles, options, wide, night, other) if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]]
+runs = [f for f in (first, phone, styles, options, full, wide, night, other) if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]]
 for f in runs: step(f)
 open("shots/crash.txt", "w").write(sh("logcat -d -b crash")[-20000:]); open("shots/app.txt", "w").write(sh("logcat -d -s FoldCalendar")[-8000:])

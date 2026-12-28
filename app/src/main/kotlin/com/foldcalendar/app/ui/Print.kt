@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.compositionLocalOf
@@ -45,7 +46,7 @@ import kotlin.math.sin
 /** Everything a page needs to print itself and to answer taps. */
 class Book(
     val prefs: Prefs, val events: CalendarStore, val pages: PageStore,
-    val now: LocalDateTime, val hand: HandFont,
+    val now: LocalDateTime, val hand: HandFont, val eventHand: HandFont,
     val onDay: (LocalDate) -> Unit, val onMonth: (LocalDate) -> Unit,
     val onEvent: (Ev) -> Unit, val onNew: (LocalDateTime, Boolean) -> Unit, val onNote: (String, String) -> Unit,
 ) {
@@ -82,9 +83,9 @@ fun Caps(text: String, size: Float = 3.1f, modifier: Modifier = Modifier, color:
     T(text.uppercase(), size, modifier, color, weight = FontWeight.SemiBold, spacing = (LocalU.current * size * 0.09f).sp, align = align)
 
 @Composable
-fun HandText(text: String, size: Float, b: Book, modifier: Modifier = Modifier, color: Color = C.Hand, lines: Int = 1, line: Float = 1.15f, ellipsis: Boolean = true) =
+fun HandText(text: String, size: Float, b: Book, modifier: Modifier = Modifier, color: Color = C.Hand, lines: Int = 1, line: Float = 1.15f, ellipsis: Boolean = true, hand: HandFont = b.eventHand) =
     // Slanted letters lean out of their box; a hard space keeps the last one whole.
-    T(if (lines == 1) "$text\u00A0" else text, size * b.hand.scale, modifier, color, b.hand.family, FontWeight.Normal, lines = lines, line = line / b.hand.scale, ellipsis = ellipsis, scale = 1f)
+    T(if (lines == 1) "$text\u00A0" else text, size * hand.scale, modifier, color, hand.family, FontWeight.Normal, lines = lines, line = line / hand.scale, ellipsis = ellipsis, scale = 1f)
 
 @Composable
 fun Rule(modifier: Modifier = Modifier, color: Color = C.Line, thick: Dp = 1.dp) = Box(modifier.fillMaxWidth().height(thick).background(color))
@@ -141,7 +142,7 @@ fun Notes(b: Book, key: String, text: String, hint: String, title: String, modif
     val s = u(step)
     Box(modifier.clipToBounds().ruled(s).tap("Upraviť poznámky") { b.onNote(key, title) }) {
         if (text.isBlank()) T(hint, 3.6f, color = C.Muted.copy(alpha = 0.75f), line = step / 3.6f)
-        else HandText(text, 5.6f, b, lines = 60, line = step / 5.6f, ellipsis = false)
+        else HandText(text, 5.6f, b, Modifier.padding(bottom = s), lines = Int.MAX_VALUE, line = step / 5.6f, ellipsis = false, hand = b.hand)
     }
 }
 

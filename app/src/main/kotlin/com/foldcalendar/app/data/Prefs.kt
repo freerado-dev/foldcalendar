@@ -42,8 +42,11 @@ class Prefs(ctx: Context) {
     // Fonts
     var headFont by str("headFont", "source")
     var labelFont by str("labelFont", "barlow")
+    /** Writing of notes, and separately of events. */
     var font by str("font", "caveat")
     var handSize by int("handSize", 1)
+    var eventFont by str("eventFont", if (sp.getString("font", "") == "patrick") "kalam" else "patrick")
+    var eventSize by int("eventSize", 1)
     // Cover
     var owner by str("owner", "")
     var coverTitle by str("coverTitle", "Kalendár")
@@ -97,8 +100,8 @@ class Prefs(ctx: Context) {
     private companion object {
         /** Numbers of calendars differ from phone to phone. */
         val DEVICE = setOf("hidden", "lastCalendar", "newCalendar")
-        val TEXT = setOf("owner", "coverTitle", "headFont", "labelFont", "font")
-        val NUMBERS = setOf("mode", "paper", "nightPaper", "tint", "ink", "mark", "rule", "handSize", "coverColor", "bandColor", "opening", "city", "dayFrom", "dayTo", "length", "reminder")
+        val TEXT = setOf("owner", "coverTitle", "headFont", "labelFont", "font", "eventFont")
+        val NUMBERS = setOf("mode", "paper", "nightPaper", "tint", "ink", "mark", "rule", "handSize", "eventSize", "coverColor", "bandColor", "opening", "city", "dayFrom", "dayTo", "length", "reminder")
         val SWITCHES = setOf("cover", "nameDays", "holidays", "sky", "weekNumbers", "weekend", "colored", "faded", "places", "noDoubles", "swipe", "curl", "tabs", "awake")
     }
 }
