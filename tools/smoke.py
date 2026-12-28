@@ -1,0 +1,92 @@
+"""Drives the app over adb and takes screenshots. Every step is best effort; crashes end up in crash.txt."""
+import html, os, re, subprocess, sys, time, traceback
+os.makedirs("shots", exist_ok=True)
+log = open("shots/log.txt", "w")
+def sh(c, t=60):
+    try: return subprocess.run("adb " + c, shell=True, capture_output=True, text=True, timeout=t).stdout
+    except subprocess.TimeoutExpired: return ""
+n = 0
+def shot(name):
+    global n; n += 1; time.sleep(0.8)
+    subprocess.run(f"adb exec-out screencap -p > shots/{n:02d}-{name}.png", shell=True)
+def nodes():
+    sh("shell uiautomator dump /sdcard/u.xml"); x = sh("shell cat /sdcard/u.xml")
+    return [(html.unescape(m[0] or m[1]), [int(v) for v in re.findall(r"\d+", m[2])]) for m in re.findall(r'text="([^"]*)"[^>]*?content-desc="([^"]*)"[^>]*?bounds="([^"]*)"', x)]
+def tap(what, last=False):
+    for _ in range(3):
+        l = [b for t, b in nodes() if t == what or (what.endswith("*") and t.startswith(what[:-1]))]
+        if l:
+            b = l[-1 if last else 0]; sh(f"shell input tap {(b[0]+b[2])//2} {(b[1]+b[3])//2}"); time.sleep(1.2); return True
+        time.sleep(1)
+    log.write(f"NOT FOUND {what}: {[t for t, _ in nodes() if t]}\n"); log.flush(); return False
+def xy(x, y): sh(f"shell input tap {x} {y}"); time.sleep(1)
+def swipe(a, b, c, d, ms=400): sh(f"shell input swipe {a} {b} {c} {d} {ms}"); time.sleep(0.6)
+def path(pts, hold=0):
+    # Real fingers send many events; fill in the gaps.
+    d = [pts[0]]
+    for (a, b), (c, e) in zip(pts, pts[1:]):
+        k = max(1, int(((c-a)**2 + (e-b)**2) ** .5 // 35)); d += [(a+(c-a)*i//k, b+(e-b)*i//k) for i in range(1, k+1)]
+    pts = d
+    cmd = f"input motionevent DOWN {pts[0][0]} {pts[0][1]};" + "".join(f"input motionevent MOVE {x} {y};" for x, y in pts[1:])
+    if hold: cmd += f"sleep {hold};"
+    sh(f'shell "{cmd} input motionevent UP {pts[-1][0]} {pts[-1][1]}"', 90); time.sleep(0.8)
+def back(): sh("shell input keyevent 4"); time.sleep(1.2)
+def step(f):
+    try: f()
+    except Exception: log.write(traceback.format_exc()); log.flush()
+
+APP = "com.foldcalendar.app"
+sh("install -r app/build/outputs/apk/release/app-release.apk", 180)
+sh("root"); time.sleep(4); sh("wait-for-device")
+sh("shell setprop persist.sys.timezone Europe/Bratislava"); sh("shell cmd alarm set-timezone Europe/Bratislava")
+CAL = "content://com.android.calendar"
+def insert(uri, **v):
+    b = " ".join(f"--bind {k}:{'i' if isinstance(x, int) and x < 2**31 else 'l' if isinstance(x, int) else 's'}:{x!r}" if not isinstance(x, str) else f"--bind {k}:s:'{x}'" for k, x in v.items())
+    r = subprocess.run(["adb", "shell", f"content insert --uri '{uri}' {b}"], capture_output=True, text=True); log.write(f"{uri} {r.stdout} {r.stderr}\n"); log.flush()
+import datetime, zoneinfo
+Z = zoneinfo.ZoneInfo("Europe/Bratislava"); now = datetime.datetime.now(Z)
+def seed():
+    for i, (n, c) in enumerate((("Osobny", 0xFF2F5BEA), ("Praca", 0xFF33B679)), 1):
+        insert(CAL + "/calendars?caller_is_syncadapter=true&account_name=me&account_type=LOCAL", account_name="me", account_type="LOCAL", name=n, calendar_displayName=n, calendar_color=c - 2**32, calendar_access_level=700, ownerAccount="me", visible=1, sync_events=1)
+    print(sh("shell content query --uri content://com.android.calendar/calendars --projection _id:calendar_displayName"))
+    mon = (now - datetime.timedelta(days=now.weekday())).replace(minute=0, second=0, microsecond=0)
+    def ev(day, h, m, mins, title, cal=1, **k):
+        a = int((mon + datetime.timedelta(days=day)).replace(hour=h, minute=m).timestamp() * 1000)
+        insert(CAL + "/events", calendar_id=cal, title=title, dtstart=a, dtend=a + mins * 60000, eventTimezone="Europe/Bratislava", **k)
+    ev(0, 8, 30, 45, "Porada", 2); ev(0, 10, 0, 90, "Zubar", 1, eventLocation="Poliklinika"); ev(0, 10, 30, 60, "Telefonat s dodavatelom", 2); ev(0, 18, 0, 60, "Trening")
+    ev(1, 9, 0, 120, "Balenie objednavok", 2); ev(2, 14, 0, 60, "Kava s Petrom"); ev(3, 19, 0, 300, "Silvestrovska oslava"); ev(5, 11, 0, 60, "Obed u rodicov"); ev(6, 16, 0, 60, "Prechadzka")
+    ev(9, 13, 0, 60, "Servis auta"); ev(-4, 9, 0, 30, "Posta", 2)
+    d = datetime.datetime(mon.year, mon.month, mon.day, tzinfo=datetime.timezone.utc)
+    for off, n, t in ((1, 1, "Nakupny zoznam"), (8, 5, "Dovolenka hory")):
+        a = int((d + datetime.timedelta(days=off)).timestamp() * 1000); insert(CAL + "/events", calendar_id=1, title=t, dtstart=a, dtend=a + n * 86400000, eventTimezone="UTC", allDay=1, description="mlieko, chlieb, maslo")
+def size(w, h, dens): sh(f"shell wm size {w}x{h}"); sh(f"shell wm density {dens}"); time.sleep(3)
+def start(): sh(f"shell am start -W -n {APP}/.MainActivity"); time.sleep(3)
+def views(p):
+    for v in ("Deň", "Týždeň", "Mesiac", "Rok"): tap(v); shot(p + "-" + v.replace("ň", "n").replace("ý", "y").replace("ž", "z"))
+def first():
+    sh("shell settings put system accelerometer_rotation 0"); size(1080, 1728, 420); start(); shot("cover"); xy(500, 700); time.sleep(3); shot("ask"); xy(540, 1000)
+    for p in ("READ_CALENDAR", "WRITE_CALENDAR"): sh(f"shell pm grant {APP} android.permission.{p}")
+    seed(); sh(f"shell am force-stop {APP}"); start(); xy(500, 700); time.sleep(3); views("phone")
+def phone():
+    tap("Týždeň"); tap("Ďalšia strana"); time.sleep(1); shot("phone-week-right"); tap("Deň"); tap("Dnes *"); time.sleep(1)
+    sh('shell "input motionevent DOWN 900 900"'); [sh(f"shell input motionevent MOVE {x} 900") for x in range(860, 420, -40)]; shot("phone-leaf"); sh("shell input motionevent UP 440 900"); time.sleep(2); shot("phone-leaf-done"); tap("Dnes *"); time.sleep(1)
+    tap("Pridať udalosť"); time.sleep(1); sh("shell input text 'Kino'"); time.sleep(1); shot("phone-new"); tap("Uložiť"); time.sleep(2); shot("phone-saved")
+    tap("Zubar"); shot("phone-event"); tap("Vymazať"); shot("phone-delete"); back(); back()
+    tap("Poznámky…"); time.sleep(1); sh("shell input text 'Kupit%skvety%sa%szavolat%sdomov.%sNezabudnut%sna%sbalik!'"); shot("phone-note"); tap("Hotovo"); shot("phone-noted")
+    tap("Písať perom"); path([(300, 1100), (420, 1040), (560, 1120), (700, 1050)]); shot("phone-pen"); tap("Hotovo")
+    tap("Hľadať"); time.sleep(1); tap("Názov*"); sh("shell input text 'obje'"); time.sleep(1); shot("phone-search"); back(); back()
+    tap("Nastavenia"); shot("phone-settings"); swipe(500, 1300, 500, 300); swipe(500, 1300, 500, 300); shot("phone-settings2"); tap("Ľadový"); back()
+def wide():
+    size(2184, 1968, 380); start(); shot("wide-as-is"); views("wide"); tap("Mesiac")
+    xy(500, 900); shot("wide-month-pick"); tap("Týždeň"); tap("Ďalšia strana"); time.sleep(1); shot("wide-week-next"); tap("Dnes *"); time.sleep(1)
+    sh('shell "input motionevent DOWN 1900 900"'); [sh(f"shell input motionevent MOVE {x} 900") for x in range(1850, 1050, -60)]; shot("wide-leaf"); sh("shell input motionevent UP 1060 900"); time.sleep(2)
+    tap("Deň"); tap("Marec"); time.sleep(1); shot("wide-tab"); tap("Dnes *"); time.sleep(1); tap("Pridať udalosť"); shot("wide-new"); back(); back()
+def night():
+    sh("shell cmd uimode night yes"); time.sleep(2); tap("Deň"); shot("wide-night"); tap("Mesiac"); shot("wide-night-month"); sh("shell cmd uimode night no"); time.sleep(1)
+def other():
+    size(1968, 2184, 380); tap("Mesiac"); shot("tall-month"); tap("Deň"); shot("tall-day")
+    sh("shell settings put system font_scale 1.3"); time.sleep(2); size(1080, 1728, 420); shot("phone-bigfont"); tap("Týždeň"); shot("phone-bigfont-week"); sh("shell settings put system font_scale 1.0")
+    sh(f"shell am start -a android.intent.action.VIEW -d content://com.android.calendar/time/{int(now.timestamp() * 1000) + 40 * 86400000} {APP}"); time.sleep(2); shot("jump")
+    size(1728, 1080, 420); shot("cover-landscape")
+for f in (first, phone, wide, night, other): step(f)
+open("shots/crash.txt", "w").write(sh("logcat -d -b crash")[-20000:]); open("shots/app.txt", "w").write(sh("logcat -d -s FoldCalendar")[-8000:])

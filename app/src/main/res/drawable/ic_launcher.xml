@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Burgundy pocket calendar with a cream band and a label showing a printed month with one day circled. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#F4F1EA" android:pathData="M0,0h108v108h-108z" />
+    <path android:fillColor="#5A1E28" android:pathData="M30,18h44a8,8 0,0 1,8 8v56a8,8 0,0 1,-8 8h-44a4,4 0,0 1,-4 -4v-64a4,4 0,0 1,4 -4z" />
+    <path android:fillColor="#F2C230" android:pathData="M70,18h5v72h-5z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M26,46h52v34h-52z" />
+    <path android:fillColor="#1F3A6B" android:pathData="M32,51h24v3h-24z" />
+    <path android:fillColor="#1F3A6B" android:pathData="M32,59h4v3h-4z M41,59h4v3h-4z M50,59h4v3h-4z M59,59h4v3h-4z M32,66h4v3h-4z M41,66h4v3h-4z M50,66h4v3h-4z M59,66h4v3h-4z M32,73h4v3h-4z M41,73h4v3h-4z M50,73h4v3h-4z" />
+    <path android:fillColor="#D9483B" android:pathData="M68,59h4v3h-4z M68,66h4v3h-4z" />
+    <path android:strokeColor="#D9483B" android:strokeWidth="1.8" android:strokeLineCap="round" android:pathData="M57,64.5c-1,-3 -11,-3.500 -11.500,2.500c-0.300,6 13,6 12.500,0c-0.300,-3 -4,-4.500 -8,-4" />
+</vector>
