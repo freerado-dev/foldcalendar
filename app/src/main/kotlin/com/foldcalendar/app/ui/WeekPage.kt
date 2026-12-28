@@ -40,7 +40,7 @@ import kotlin.math.max
 fun WeekPage(monday: LocalDate, right: Boolean, b: Book) {
     val week = (0..6).map { monday.plusDays(it.toLong()) }
     // The same hours on both pages, so the lines meet over the spine.
-    val timed = week.take(5).flatMap { d -> b.on(d).filter { !it.allDay }.map { minutes(it, d) } }
+    val timed = week.take(5).flatMap { d -> b.on(d).filter { !it.whole(d) }.map { minutes(it, d) } }
     val from = minOf(b.prefs.dayFrom, timed.minOfOrNull { it.first / 60 } ?: 24).coerceIn(0, 23)
     val to = maxOf(b.prefs.dayTo, timed.maxOfOrNull { (it.second + 59) / 60 } ?: 0).coerceIn(from + 1, 24)
     Column(Modifier.fillMaxSize().padding(horizontal = u(4f)).padding(top = u(4f), bottom = u(3f))) {
@@ -89,7 +89,7 @@ private fun DayHead(d: LocalDate, b: Book, modifier: Modifier, whole: Boolean = 
         if (h != null) T(h.name, 3f, color = if (h.off) C.Red else C.Muted, weight = FontWeight.SemiBold)
         else if (b.prefs.nameDays) T(nameDay(d), 3.2f, color = C.Print)
         if (whole) {
-            val l = b.on(d).filter { it.allDay }
+            val l = b.on(d).filter { it.whole(d) }
             l.take(if (l.size > 2) 1 else 2).forEach { e -> HandText(e.name, 4.2f, b, Modifier.tap { b.onEvent(e) }, b.ink(e)) }
             if (l.size > 2) T("+${l.size - 1}", 3.2f, color = C.Muted)
         }
@@ -99,7 +99,7 @@ private fun DayHead(d: LocalDate, b: Book, modifier: Modifier, whole: Boolean = 
 @Composable
 private fun HourColumn(d: LocalDate, from: Int, to: Int, b: Book, modifier: Modifier) {
     val n = to - from
-    val list = b.on(d).filter { !it.allDay }
+    val list = b.on(d).filter { !it.whole(d) }
     BoxWithConstraints(modifier) {
         val h = maxHeight / n
         val w = maxWidth

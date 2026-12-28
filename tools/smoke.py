@@ -129,6 +129,11 @@ def find(what):
         if any(t == what for t, _ in nodes()): return tap(what)
         swipe(540, 1450, 540, 950, 500)
     log.write("MISSING " + what + "\n"); return False
+def find(what):
+    for _ in range(7):
+        if any(t == what for t, _ in nodes()): return tap(what)
+        swipe(540, 1450, 540, 950, 500)
+    log.write("MISSING " + what + "\n"); return False
 def full():
     # A day that doesn't fit: whole days on top, many events, long notes and a drawing, all scrolling together.
     mon = (now - datetime.timedelta(days=now.weekday())).replace(minute=0, second=0, microsecond=0)
@@ -145,7 +150,7 @@ def full():
     tap("Písať perom"); path([(300, 800), (500, 700), (700, 800)]); shot("full-ink"); tap("Hotovo"); swipe(500, 600, 500, 900, 600); time.sleep(1); shot("full-ink-moved")
     sh('shell "input motionevent DOWN 900 900; ' + "".join(f"input motionevent MOVE {x} 900; " for x in range(860, 500, -40)) + '"'); shot("full-leaf"); sh("shell input motionevent UP 520 900"); time.sleep(2); shot("full-next"); tap("Predošlá strana"); time.sleep(2); shot("full-back")
     tap("Mesiac"); shot("full-month"); tap("Týždeň"); shot("full-week")
-    tap("Nastavenia"); tap("Písmo"); swipe(500, 1500, 500, 700); tap("Udalosti", True); shot("full-set"); tap("Ako nadpisy"); shot("full-set2"); tap("Späť na nastavenia"); tap("Zavrieť nastavenia"); tap("Deň"); shot("full-font")
+    tap("Nastavenia"); tap("Písmo"); swipe(500, 1300, 500, 1000, 600); tap("Udalosti", True); shot("full-set"); tap("Elegancia"); find("Ako nadpisy"); shot("full-set2"); tap("Späť na nastavenia"); tap("Zavrieť nastavenia"); tap("Deň"); shot("full-font")
     size(2184, 1968, 380); time.sleep(1); shot("full-wide"); swipe(600, 1300, 600, 700, 300); time.sleep(1); shot("full-wide-scrolled"); tap("Mesiac"); shot("full-wide-month"); swipe(1600, 1300, 1600, 500, 300); time.sleep(1); shot("full-wide-month-scrolled")
 def options():
     for n, (m, r) in enumerate((("Vyfarbený", "Bodky"), ("Podčiarknutý", "Štvorčeky"), ("Krúžok perom", "Čistý"))):
