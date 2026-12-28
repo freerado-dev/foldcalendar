@@ -55,11 +55,16 @@ def seed():
         insert(CAL + "/events", calendar_id=cal, title=title, dtstart=a, dtend=a + mins * 60000, eventTimezone="Europe/Bratislava", **k)
     ev(0, 8, 30, 45, "Porada", 2); ev(0, 10, 0, 90, "Zubar", 1, eventLocation="Poliklinika"); ev(0, 10, 30, 60, "Telefonat s dodavatelom", 2); ev(0, 18, 0, 60, "Trening")
     ev(1, 9, 0, 120, "Balenie objednavok", 2); ev(2, 14, 0, 60, "Kava s Petrom"); ev(3, 19, 0, 300, "Silvestrovska oslava"); ev(5, 11, 0, 60, "Obed u rodicov"); ev(6, 16, 0, 60, "Prechadzka")
+    a = int(mon.replace(hour=20, minute=0).timestamp() * 1000)
+    insert(CAL + "/events?caller_is_syncadapter=true&account_name=me&account_type=LOCAL", calendar_id=1, title="Joga", dtstart=a, duration="P3600S", rrule="FREQ=WEEKLY", eventTimezone="Europe/Bratislava", _sync_id="joga1")
     ev(9, 13, 0, 60, "Servis auta"); ev(-4, 9, 0, 30, "Posta", 2)
     d = datetime.datetime(mon.year, mon.month, mon.day, tzinfo=datetime.timezone.utc)
     for off, n, t in ((1, 1, "Nakupny zoznam"), (8, 5, "Dovolenka hory")):
         a = int((d + datetime.timedelta(days=off)).timestamp() * 1000); insert(CAL + "/events", calendar_id=1, title=t, dtstart=a, dtend=a + n * 86400000, eventTimezone="UTC", allDay=1, description="mlieko, chlieb, maslo")
 def dump(what): log.write(what + "\n" + sh("shell content query --uri content://com.android.calendar/events --projection _id:title:dtstart:dtend:duration:rrule:allDay:eventStatus:deleted:original_id:hasAlarm") + sh("shell content query --uri content://com.android.calendar/reminders") + "\n"); log.flush()
+def inst(what):
+    a = int(now.timestamp() * 1000) - 2 * 86400000
+    log.write(f"INST {what}\n" + "".join(x + "\n" for x in sh(f"shell content query --uri content://com.android.calendar/instances/when/{a}/{a + 24 * 86400000} --projection event_id:title:begin:eventStatus").splitlines() if "Kino" in x or "Joga" in x)); log.flush()
 def size(w, h, dens): sh(f"shell wm size {w}x{h}"); sh(f"shell wm density {dens}"); time.sleep(3)
 def start(): sh(f"shell am start -W -n {APP}/.MainActivity"); time.sleep(3)
 def views(p):
@@ -71,9 +76,12 @@ def first():
 def phone():
     tap("Týždeň"); tap("Ďalšia strana"); time.sleep(1); shot("phone-week-right"); tap("Deň"); tap("Dnes *"); time.sleep(1)
     sh('shell "input motionevent DOWN 900 900"'); [sh(f"shell input motionevent MOVE {x} 900") for x in range(860, 420, -40)]; shot("phone-leaf"); sh("shell input motionevent UP 440 900"); time.sleep(2); shot("phone-leaf-done"); tap("Dnes *"); time.sleep(1)
-    tap("Pridať udalosť"); time.sleep(1); sh("shell input text 'Kino'"); back(); shot("phone-new"); tap("Každý týždeň"); tap("Uložiť"); time.sleep(2); shot("phone-saved"); dump("after insert")
+    tap("Pridať udalosť"); time.sleep(1); sh("shell input text 'Kino'"); back(); shot("phone-new"); tap("Každý týždeň"); tap("Uložiť"); time.sleep(2); shot("phone-saved"); inst("before")
     tap("Zubar"); shot("phone-event"); tap("Upraviť"); time.sleep(1); tap("10:00"); shot("phone-time"); back(); tap("Celý deň"); shot("phone-edit"); tap("Uložiť"); time.sleep(2); shot("phone-edited"); dump("Zubar all day")
-    tap("Trening"); tap("Vymazať"); tap("Vymazať", True); time.sleep(2); tap("Kino"); shot("phone-series"); tap("Vymazať"); shot("phone-series-delete"); tap("Len tento"); time.sleep(2); shot("phone-deleted"); dump("deleted"); log.write("KINO after delete: %s\n" % [t for t, _ in nodes() if t == "Kino"]); [tap("Ďalšia strana") for _ in range(7)]; log.write("KINO next week: %s\n" % [t for t, _ in nodes() if t == "Kino"]); tap("Dnes *"); time.sleep(1)
+    tap("Trening"); tap("Vymazať"); tap("Vymazať", True); time.sleep(2); tap("Kino"); shot("phone-series"); tap("Vymazať"); shot("phone-series-delete"); tap("Len tento"); time.sleep(2); shot("phone-deleted"); dump("deleted"); inst("Kino deleted once"); tap("Joga"); tap("Vymazať"); tap("Len tento"); time.sleep(2); inst("Joga deleted once")
+    log.write("TODAY %s\n" % [t for t, _ in nodes() if t in ("Kino", "Joga")])
+    for _ in range(7): tap("Ďalšia strana")
+    shot("phone-next-week"); log.write("NEXT %s\n" % [t for t, _ in nodes() if t in ("Kino", "Joga")]); tap("Dnes *"); time.sleep(1)
     tap("Poznámky…"); time.sleep(1); sh("shell input text 'Kupit%skvety%sa%szavolat%sdomov.%sNezabudnut%sna%sbalik!'"); shot("phone-note"); tap("Hotovo"); time.sleep(1); shot("phone-noted")
     tap("Písať perom"); path([(300, 1100), (420, 1040), (560, 1120), (700, 1050)]); tap("Zvýrazňovač"); path([(200, 800), (500, 800)]); shot("phone-pen"); tap("Späť"); shot("phone-pen-undo"); tap("Hotovo")
     sh(f"shell am force-stop {APP}"); start(); xy(500, 700); time.sleep(3); tap("Deň"); shot("phone-restart")

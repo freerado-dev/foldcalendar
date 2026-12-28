@@ -198,6 +198,12 @@ class CalendarStore(private val ctx: Context, private val prefs: Prefs, private 
     fun delete(e: Ev, onlyThis: Boolean) = change("Udalosť sa nepodarilo vymazať.") {
         val uri = ContentUris.withAppendedId(Events.CONTENT_URI, e.id)
         when {
+            // A series the account doesn't know yet can't carry exceptions; the day is left out of its rule instead.
+            e.repeats && onlyThis && !synced(e.id) -> {
+                val old = cr.query(uri, arrayOf(Events.EXDATE), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }.orEmpty()
+                val day = java.time.format.DateTimeFormatter.ofPattern("yyyyMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC).format(java.time.Instant.ofEpochMilli(e.begin))
+                if (cr.update(uri, ContentValues().apply { put(Events.EXDATE, if (old.isBlank()) day else "$old,$day") }, null, null) == 0) error("exdate")
+            }
             e.repeats && onlyThis -> cr.insert(
                 ContentUris.withAppendedId(Events.CONTENT_EXCEPTION_URI, e.id),
                 ContentValues().apply { put(Events.ORIGINAL_INSTANCE_TIME, e.begin); put(Events.STATUS, Events.STATUS_CANCELED) },
@@ -207,6 +213,9 @@ class CalendarStore(private val ctx: Context, private val prefs: Prefs, private 
             else -> if (cr.delete(uri, null, null) == 0) error("delete")
         }
     }
+
+    private fun synced(id: Long) = cr.query(ContentUris.withAppendedId(Events.CONTENT_URI, id), arrayOf(Events._SYNC_ID), null, null, null)
+        ?.use { it.moveToFirst() && !it.isNull(0) } == true
 
     private fun change(failed: String, block: () -> Unit) {
         scope.launch {
