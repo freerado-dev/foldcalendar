@@ -67,8 +67,9 @@ fun DayPage(d: LocalDate, b: Book, scroll: ScrollState, pen: Pen, active: Boolea
         val view = maxHeight
         // A drawing low on the page keeps its place even when there is little text.
         val inked = remember(data.strokes) { data.strokes.maxOfOrNull { s -> (1 until s.points.size step 2).maxOf { s.points[it] } } ?: 0f }
-        Box(Modifier.fillMaxWidth().verticalScroll(scroll, enabled = !pen.on).heightIn(min = maxOf(view, maxWidth * inked))) {
-            Filled(maxOf(view, maxWidth * inked) - u(7f), Modifier.padding(start = left, end = right).padding(horizontal = u(6f)).padding(top = u(4f), bottom = u(3f)), u(STEP * 4),
+        val whole = maxOf(view, maxWidth * inked)
+        Box(Modifier.fillMaxWidth().verticalScroll(scroll, enabled = !pen.on).heightIn(min = whole)) {
+            Filled(whole - u(7f), Modifier.padding(start = left, end = right).padding(horizontal = u(6f)).padding(top = u(4f), bottom = u(3f)), u(STEP * 4),
                 top = { DayHeader(d, b, onHead); DayEvents(d, b) },
                 notes = { Notes(b, data.key, data.text, "Poznámky…", "${d.dayOfMonth}. ${d.monthValue}. ${d.year}", Modifier.fillMaxWidth(), STEP) },
                 bottom = {
