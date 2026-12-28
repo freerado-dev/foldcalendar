@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -115,7 +116,7 @@ private fun EventLine(e: Ev, d: LocalDate, b: Book) {
         val time = when { e.allDay -> ""; e.firstDay == d -> e.time; e.lastDay == d -> "do ${clock(e.stop)}"; else -> "" }
         T(time, 3.9f, Modifier.width(u(10.5f)), C.Muted, weight = FontWeight.SemiBold, align = TextAlign.End, ellipsis = false)
         Canvas(Modifier.padding(horizontal = u(1.6f)).size(u(2.6f))) { drawCircle(ink, size.minDimension / 2 - 1.dp.toPx(), style = Stroke(1.6.dp.toPx())) }
-        HandText(e.name, 5.9f, b, Modifier.weight(1f, fill = false), ink)
+        HandText(e.name, 5.9f, b, Modifier.weight(1f, fill = false).wrapContentHeight(unbounded = true), ink, line = 1.9f)
         if (b.prefs.places && e.place.isNotBlank()) T("  ${e.place.lineSequence().first()}", 3.2f, Modifier.weight(0.5f, fill = false), C.Muted)
     }
 }

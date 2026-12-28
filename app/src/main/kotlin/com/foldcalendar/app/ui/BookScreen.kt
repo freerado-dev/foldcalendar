@@ -67,9 +67,11 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
@@ -173,13 +175,14 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
                 RoundButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Ďalšia strana") { go(1) }
             }
 
-            // The book. Index tabs of months already turned lie on the left side of a spread, as on a real one.
+            // The book with its index of months on the left.
             Row(Modifier.weight(1f).fillMaxWidth().zIndex(1f)) {
                 val at = if (view == View.MONTH && !spread) month(target) else if (view == View.MONTH) chosen(target) else if (view == View.YEAR) null else Pages.first(view, target).let { if (Pages.contains(view, target, anchor) || Pages.contains(view, target + step - 1, anchor)) anchor else it }
                 val year = (at ?: Pages.first(view, target)).year
                 val jumpTo = { m: Int -> show(if (view == View.YEAR) View.MONTH else view, LocalDate.of(year, m, 1).let { if (it.year == today.year && it.month == today.month) today else it }) }
-                val tab = if (wide) 34.dp else 25.dp
-                if (!prefs.tabs) Spacer(Modifier.width(12.dp)) else if (spread) Tabs(true, 1..(at?.monthValue ?: 6), at?.monthValue, Modifier.width(tab).fillMaxHeight(), jumpTo) else Spacer(Modifier.width(8.dp))
+                // The year table has no month of its own, so it points to the present one.
+                val current = at?.monthValue ?: today.monthValue.takeIf { year == today.year }
+                if (prefs.tabs) Tabs(current, if (spread) 7.dp else 0.dp, Modifier.width(if (wide) 50.dp else 30.dp).fillMaxHeight(), jumpTo) else Spacer(Modifier.width(12.dp))
                 Box(Modifier.weight(1f).fillMaxHeight().stack(spread)) {
                     AnimatedContent(view, transitionSpec = { (fadeIn(tween(240)) + scaleIn(tween(240), 0.965f)) togetherWith fadeOut(tween(140)) }, label = "view") { v ->
                         val turner = remember { PageTurner() }
@@ -211,7 +214,7 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
                         }
                     }
                 }
-                if (!prefs.tabs) Spacer(Modifier.width(15.dp)) else Tabs(false, (if (!spread) 1 else (at?.monthValue ?: 6) + 1)..12, if (spread) null else at?.monthValue, Modifier.width(tab).fillMaxHeight(), jumpTo)
+                Spacer(Modifier.width(12.dp))
             }
 
             // Bottom bar
@@ -277,21 +280,25 @@ private fun Modifier.stack(spread: Boolean) = drawBehind {
     }
 }
 
-/** Thumb index with the months of the year. */
+/** Thumb index: all months in one column on the left, the open one in colour. [reach] is how far the page edges stick out. */
 @Composable
-private fun Tabs(left: Boolean, months: IntRange, current: Int?, modifier: Modifier, onPick: (Int) -> Unit) = BoxWithConstraints(modifier) {
-    val gap = 14.dp; val big = maxWidth > 30.dp
+private fun Tabs(current: Int?, reach: Dp, modifier: Modifier, onPick: (Int) -> Unit) = BoxWithConstraints(modifier) {
+    val gap = 14.dp; val big = maxWidth > 36.dp
     val h = (maxHeight - gap * 2) / 12
-    val slack = 7.dp // the page edges reach this far
-    for (m in months) {
+    val shape = RoundedCornerShape(topStart = 7.dp, bottomStart = 7.dp)
+    for (m in 1..12) {
         val on = m == current
-        val shape = if (left) RoundedCornerShape(topStart = 6.dp, bottomStart = 6.dp) else RoundedCornerShape(topEnd = 6.dp, bottomEnd = 6.dp)
-        val w = maxWidth - slack - if (on) 0.dp else 3.dp
+        val w = maxWidth - reach - if (on) 0.dp else 4.dp
         Box(
-            Modifier.offset(x = if (left) maxWidth - slack - w else slack, y = gap + h * (m - 1)).size(w, h - 2.dp)
-                .clip(shape).background(if (on) C.Page else C.Soft).border(1.dp, C.Line, shape).clickable { onPick(m) }.semantics { contentDescription = MONTHS[m - 1] },
+            Modifier.offset(x = maxWidth - reach - w, y = gap + h * (m - 1)).size(w, h - 2.dp)
+                .clip(shape).background(if (on) C.Red else C.Soft).border(1.dp, if (on) C.Red else C.Line, shape).clickable { onPick(m) }.semantics { contentDescription = MONTHS[m - 1]; selected = on },
             contentAlignment = Alignment.Center,
-        ) { Text(SHORT[m - 1], fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = with(LocalDensity.current) { (if (big) 12.dp else 8.5.dp).toSp() * F.label.label }, color = if (on) C.Red else C.Muted, maxLines = 1, softWrap = false) }
+        ) {
+            Text(
+                SHORT[m - 1], fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = with(LocalDensity.current) { (if (big) 14.5.dp else 11.dp).toSp() * F.label.label },
+                color = if (!on) C.Muted else if (C.p.dark) C.Page else Color.White, maxLines = 1, softWrap = false,
+            )
+        }
     }
 }
 

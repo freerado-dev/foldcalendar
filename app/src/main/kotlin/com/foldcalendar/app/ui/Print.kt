@@ -72,7 +72,7 @@ fun T(
     scale: Float = if (font == null) F.label.label else F.head.head,
 ) = Text(
     text, modifier, color = color, fontSize = (LocalU.current * size * scale).sp, fontFamily = font ?: Sans, fontWeight = weight, letterSpacing = spacing, textAlign = align,
-    maxLines = lines, softWrap = lines > 1, overflow = if (ellipsis) TextOverflow.Ellipsis else TextOverflow.Clip, lineHeight = (LocalU.current * size * line).sp,
+    maxLines = lines, softWrap = lines > 1, overflow = if (ellipsis) TextOverflow.Ellipsis else TextOverflow.Visible, lineHeight = (LocalU.current * size * line).sp,
     style = TextStyle(fontFeatureSettings = FIGURES, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)),
 )
 
@@ -83,7 +83,8 @@ fun Caps(text: String, size: Float = 3.1f, modifier: Modifier = Modifier, color:
 
 @Composable
 fun HandText(text: String, size: Float, b: Book, modifier: Modifier = Modifier, color: Color = C.Hand, lines: Int = 1, line: Float = 1.15f, ellipsis: Boolean = true) =
-    T(text, size * b.hand.scale, modifier, color, b.hand.family, FontWeight.Normal, lines = lines, line = line / b.hand.scale, ellipsis = ellipsis, scale = 1f)
+    // Slanted letters lean out of their box; a hard space keeps the last one whole.
+    T(if (lines == 1) "$text\u00A0" else text, size * b.hand.scale, modifier, color, b.hand.family, FontWeight.Normal, lines = lines, line = line / b.hand.scale, ellipsis = ellipsis, scale = 1f)
 
 @Composable
 fun Rule(modifier: Modifier = Modifier, color: Color = C.Line, thick: Dp = 1.dp) = Box(modifier.fillMaxWidth().height(thick).background(color))

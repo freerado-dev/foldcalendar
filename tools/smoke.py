@@ -54,7 +54,7 @@ def seed():
         a = int((mon + datetime.timedelta(days=day)).replace(hour=h, minute=m).timestamp() * 1000)
         insert(CAL + "/events", calendar_id=cal, title=title, dtstart=a, dtend=a + mins * 60000, eventTimezone="Europe/Bratislava", **k)
     ev(0, 8, 30, 45, "Porada", 2); ev(0, 10, 0, 90, "Zubar", 1, eventLocation="Poliklinika"); ev(0, 10, 30, 60, "Telefonat s dodavatelom", 2); ev(0, 18, 0, 60, "Trening")
-    ev(1, 9, 0, 120, "Balenie objednavok", 2); ev(2, 14, 0, 60, "Kava s Petrom"); ev(3, 19, 0, 300, "Silvestrovska oslava"); ev(5, 11, 0, 60, "Obed u rodicov"); ev(6, 16, 0, 60, "Prechadzka")
+    ev(1, 9, 0, 120, "Balenie objednavok", 2); ev(1, 14, 30, 60, "Stretnutie s Alenou"); ev(1, 16, 0, 60, "Zavolat igorovej pravnicke"); ev(2, 14, 0, 60, "Kava s Petrom"); ev(3, 19, 0, 300, "Silvestrovska oslava"); ev(5, 11, 0, 60, "Obed u rodicov"); ev(6, 16, 0, 60, "Prechadzka")
     a = int(mon.replace(hour=20, minute=0).timestamp() * 1000)
     insert(CAL + "/events?caller_is_syncadapter=true&account_name=me&account_type=LOCAL", calendar_id=1, title="Joga", dtstart=a, duration="P3600S", rrule="FREQ=WEEKLY", eventTimezone="Europe/Bratislava", _sync_id="joga1")
     ev(9, 13, 0, 60, "Servis auta"); ev(-4, 9, 0, 30, "Posta", 2)
