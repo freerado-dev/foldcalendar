@@ -79,6 +79,7 @@ private fun DrawScope.draw(s: Stroke) {
 }
 
 /** Drawings of one page; takes the finger only while the pen is in hand. */
+@OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 @Composable
 fun InkLayer(data: PageData, pen: Pen, store: PageStore, active: Boolean) {
     var live by remember(data) { mutableStateOf<Stroke?>(null) }

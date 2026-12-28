@@ -278,7 +278,7 @@ private fun Modifier.stack(spread: Boolean) = drawBehind {
 /** Thumb index with the months of the year. */
 @Composable
 private fun Tabs(left: Boolean, months: IntRange, current: Int?, modifier: Modifier, onPick: (Int) -> Unit) = BoxWithConstraints(modifier) {
-    val gap = 14.dp
+    val gap = 14.dp; val big = maxWidth > 30.dp
     val h = (maxHeight - gap * 2) / 12
     val slack = 7.dp // the page edges reach this far
     for (m in months) {
@@ -289,7 +289,7 @@ private fun Tabs(left: Boolean, months: IntRange, current: Int?, modifier: Modif
             Modifier.offset(x = if (left) maxWidth - slack - w else slack, y = gap + h * (m - 1)).size(w, h - 2.dp)
                 .clip(shape).background(if (on) C.Page else C.Soft).border(1.dp, C.Line, shape).clickable { onPick(m) }.semantics { contentDescription = MONTHS[m - 1] },
             contentAlignment = Alignment.Center,
-        ) { Text(SHORT[m - 1], fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = with(LocalDensity.current) { (if (maxWidth > 30.dp) 12.dp else 9.5.dp).toSp() }, color = if (on) C.Red else C.Muted, maxLines = 1, softWrap = false) }
+        ) { Text(SHORT[m - 1], fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = with(LocalDensity.current) { (if (big) 12.dp else 9.5.dp).toSp() }, color = if (on) C.Red else C.Muted, maxLines = 1, softWrap = false) }
     }
 }
 
