@@ -64,8 +64,8 @@ class Prefs(ctx: Context) {
     var dayFrom by int("dayFrom", 7)
     var dayTo by int("dayTo", 20)
     // Events
-    /** Events in the colour of their calendar, or all in one ink. */
-    var colored by bool("colored", true)
+    /** Events in the colour of their calendar, or all in black like the print. */
+    var colored by bool("eventColors", false)
     var faded by bool("faded", false)
     var places by bool("places", true)
     var noDoubles by bool("noDoubles", true)
@@ -102,6 +102,6 @@ class Prefs(ctx: Context) {
         val DEVICE = setOf("hidden", "lastCalendar", "newCalendar")
         val TEXT = setOf("owner", "coverTitle", "headFont", "labelFont", "font", "eventFont")
         val NUMBERS = setOf("mode", "paper", "nightPaper", "tint", "ink", "mark", "rule", "handSize", "eventSize", "coverColor", "bandColor", "opening", "city", "dayFrom", "dayTo", "length", "reminder")
-        val SWITCHES = setOf("cover", "nameDays", "holidays", "sky", "weekNumbers", "weekend", "colored", "faded", "places", "noDoubles", "swipe", "curl", "tabs", "awake")
+        val SWITCHES = setOf("cover", "nameDays", "holidays", "sky", "weekNumbers", "weekend", "eventColors", "faded", "places", "noDoubles", "swipe", "curl", "tabs", "awake")
     }
 }

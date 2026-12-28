@@ -70,9 +70,11 @@ class PageStore(ctx: Context) {
     private fun read(k: String): PageData = runCatching {
         val o = JSONObject(file(k).readFully().decodeToString())
         val a = o.optJSONArray("ink") ?: JSONArray()
+        // Day pages got a lower header in version 2; older drawings below it move up together with the text.
+        val up = if (k.startsWith("D") && o.optInt("v") < 2) 0.1f else 0f
         PageData(k, o.optString("text"), (0 until a.length()).map { i ->
             val s = a.getJSONObject(i)
-            Stroke(s.getInt("c"), s.getDouble("w").toFloat(), s.optBoolean("m"), s.getString("p").split(' ').map { it.toFloat() / 10000f }.toFloatArray())
+            Stroke(s.getInt("c"), s.getDouble("w").toFloat(), s.optBoolean("m"), s.getString("p").split(' ').map { it.toFloat() / 10000f }.toFloatArray().also { p -> if (up > 0f && (1 until p.size step 2).all { p[it] > 0.33f }) for (y in 1 until p.size step 2) p[y] -= up })
         })
     }.getOrElse { Log.w("FoldCalendar", "page $k", it); PageData(k) }
 
@@ -83,7 +85,7 @@ class PageStore(ctx: Context) {
             runCatching {
                 val f = file(p.key)
                 if (empty) { f.delete(); return@runCatching }
-                val o = JSONObject().put("text", text).put("ink", JSONArray().apply {
+                val o = JSONObject().put("v", 2).put("text", text).put("ink", JSONArray().apply {
                     ink.forEach { s -> put(JSONObject().put("c", s.color).put("w", s.width.toDouble()).put("m", s.marker).put("p", s.points.joinToString(" ") { Math.round(it * 10000).toString() })) }
                 })
                 write(p.key, o.toString())

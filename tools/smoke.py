@@ -134,6 +134,11 @@ def find(what):
         if any(t == what for t, _ in nodes()): return tap(what)
         swipe(540, 1450, 540, 950, 500)
     log.write("MISSING " + what + "\n"); return False
+def head():
+    views("head"); tap("Písať perom"); path([(300, 1000), (500, 900), (700, 1000)]); tap("Hotovo"); shot("head-ink")
+    tap("Nastavenia"); tap("Udalosti"); find("Vo farbe kalendára (inak čierne)"); shot("head-set"); tap("Späť na nastavenia"); tap("Zavrieť nastavenia"); shot("head-colored"); tap("Nastavenia"); tap("Udalosti"); find("Vo farbe kalendára (inak čierne)"); tap("Späť na nastavenia"); tap("Písmo"); tap("Písací stroj"); tap("Späť na nastavenia"); tap("Zavrieť nastavenia"); shot("head-courier")
+    tap("Nastavenia"); tap("Písmo"); tap("Klasika"); tap("Späť na nastavenia"); tap("Zavrieť nastavenia")
+    sh(f"shell am start -W -a android.intent.action.VIEW -d content://com.android.calendar/time/{int((now + datetime.timedelta(days=(datetime.date(2027, 1, 1) - now.date()).days)).timestamp() * 1000)} {APP}"); time.sleep(2); shot("head-holiday"); tap("Dnes *")
 def full():
     # A day that doesn't fit: whole days on top, many events, long notes and a drawing, all scrolling together.
     mon = (now - datetime.timedelta(days=now.weekday())).replace(minute=0, second=0, microsecond=0)
@@ -160,6 +165,6 @@ def options():
     tap("Späť na nastavenia"); tap("Ovládanie"); tap("List sa ohýba ako papier"); tap("Bočné chlopne s mesiacmi"); tap("Späť na nastavenia"); tap("Kalendáre"); tap("Praca"); shot("opt-cal"); tap("Späť na nastavenia"); tap("Písmo"); tap("Písací stroj"); tap("Späť na nastavenia"); tap("Zavrieť nastavenia"); views("opt-all")
     tap("Deň"); swipe(900, 900, 300, 900, 200); time.sleep(1); shot("opt-swiped"); tap("Pridať udalosť"); back(); shot("opt-new")
 import sys
-runs = [f for f in (first, phone, styles, options, full, wide, night, other) if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]]
+runs = [f for f in (first, phone, styles, options, head, full, wide, night, other) if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]]
 for f in runs: step(f)
 open("shots/crash.txt", "w").write(sh("logcat -d -b crash")[-20000:]); open("shots/app.txt", "w").write(sh("logcat -d -s FoldCalendar")[-8000:])

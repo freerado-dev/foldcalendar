@@ -54,7 +54,7 @@ class Book(
     fun on(d: LocalDate): List<Ev> = events.days[d].orEmpty()
     private val millis = now.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
     private fun past(e: Ev) = if (e.allDay) e.lastDay < today else e.end < millis
-    fun ink(e: Ev): Color = (if (prefs.colored) C.ink(e.color) else C.Hand).let { if (prefs.faded && past(e)) it.copy(alpha = 0.45f) else it }
+    fun ink(e: Ev): Color = (if (prefs.colored) C.ink(e.color) else C.Ink).let { if (prefs.faded && past(e)) it.copy(alpha = 0.45f) else it }
     fun holiday(d: LocalDate) = if (prefs.holidays) Holidays.of(d) else null
     fun red(d: LocalDate) = d.dayOfWeek == java.time.DayOfWeek.SUNDAY || holiday(d)?.off == true
 }

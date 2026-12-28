@@ -195,7 +195,7 @@ private fun Preview(p: Prefs) {
         listOf(Triple("18:00", "Večera u rodičov", eventHand), Triple("", "Kúpiť ešte sviečky", hand)).forEach { (t, e, f) ->
             Row(Modifier.fillMaxWidth().height(30.dp).drawBehind { paperRow(size.height, size.height) }, verticalAlignment = Alignment.CenterVertically) {
                 if (t.isNotEmpty()) Text(t, Modifier.width(48.dp), fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = (15 * F.label.label).sp, color = C.Muted, maxLines = 1)
-                Text(e, fontFamily = f.family, fontSize = (20 * f.scale).sp, color = C.Hand, maxLines = 1, softWrap = false)
+                Text(e, fontFamily = f.family, fontSize = (20 * f.scale).sp, color = if (t.isNotEmpty()) C.Ink else C.Hand, maxLines = 1, softWrap = false)
             }
         }
     }
@@ -343,7 +343,7 @@ private fun Events(p: Prefs, store: CalendarStore) {
     Options(TIMED.map { (it ?: -1) to label(it, false) }, p.reminder) { p.reminder = it }
     Hint("Upozornenie zobrazí Google alebo Samsung kalendár.")
     Section("Na strane")
-    Toggle("Vo farbe kalendára", p.colored) { p.colored = it }
+    Toggle("Vo farbe kalendára (inak čierne)", p.colored) { p.colored = it }
     Toggle("Miesto pri udalosti", p.places) { p.places = it }
     Toggle("Prejdené udalosti vyblednú", p.faded) { p.faded = it }
     Toggle("Skryť sviatky a meniny, ktoré sú už vytlačené", p.noDoubles) { p.noDoubles = it; store.reload() }

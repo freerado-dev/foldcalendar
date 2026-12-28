@@ -30,7 +30,6 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -69,7 +68,7 @@ fun DayPage(d: LocalDate, b: Book, scroll: ScrollState, pen: Pen, active: Boolea
         val inked = remember(data.strokes) { data.strokes.maxOfOrNull { s -> (1 until s.points.size step 2).maxOf { s.points[it] } } ?: 0f }
         val whole = maxOf(view, maxWidth * inked)
         Box(Modifier.fillMaxWidth().verticalScroll(scroll, enabled = !pen.on).heightIn(min = whole)) {
-            Filled(whole - u(7f), Modifier.padding(start = left, end = right).padding(horizontal = u(6f)).padding(top = u(4f), bottom = u(3f)), u(STEP * 4),
+            Filled(whole - u(4.6f), Modifier.padding(start = left, end = right).padding(horizontal = u(6f)).padding(top = u(2.2f), bottom = u(2.4f)), u(STEP * 4),
                 top = { DayHeader(d, b, onHead); DayEvents(d, b) },
                 notes = { Notes(b, data.key, data.text, "Poznámky…", "${d.dayOfMonth}. ${d.monthValue}. ${d.year}", Modifier.fillMaxWidth(), STEP) },
                 bottom = {
@@ -121,19 +120,19 @@ private fun DayHeader(d: LocalDate, b: Book, onHead: (() -> Unit)?) {
     val red = b.red(d)
     Row(if (onHead != null) Modifier.tap("Otvoriť deň", onHead) else Modifier, verticalAlignment = Alignment.CenterVertically) {
         T(
-            "${d.dayOfMonth}", 27f, Modifier.padding(horizontal = u(1.5f)).circled(d == b.today, 0.55f).padding(horizontal = u(1f)), if (red) C.Red else C.Ink, Serif, FontWeight.SemiBold,
+            "${d.dayOfMonth}", 18f, Modifier.padding(horizontal = u(1.5f)).circled(d == b.today, 0.55f).padding(horizontal = u(1f)), if (red) C.Red else C.Ink, Serif, FontWeight.SemiBold,
             spacing = (-LocalU.current * 0.6f).sp, line = 1.02f, ellipsis = false,
         )
         Spacer(Modifier.width(u(5f)))
         Column(Modifier.weight(1f)) {
-            T(d.weekday(), 7.2f, color = if (red) C.Red else C.Ink, font = Serif, weight = FontWeight.SemiBold)
-            Caps("${d.monthName()} ${d.year}", 3.4f)
+            T(d.weekday(), 6f, color = if (red) C.Red else C.Ink, font = Serif, weight = FontWeight.SemiBold)
+            Caps("${d.monthName()} ${d.year}", 3f)
             if (b.prefs.sky) Almanac(d, b)
-            if (b.prefs.nameDays) nameDay(d).let { if (it.isNotEmpty()) T(it, 4.1f, color = C.Print, weight = FontWeight.SemiBold) }
+            if (b.prefs.nameDays) nameDay(d).let { if (it.isNotEmpty()) T(it, 3.6f, color = C.Print, weight = FontWeight.SemiBold) }
         }
     }
-    (b.holiday(d)?.let { it.name to it.off } ?: Holidays.remark(d)?.let { it to false })?.let { (name, off) -> T(name, 3.8f, Modifier.padding(top = u(0.5f)), if (off) C.Red else C.Muted, weight = FontWeight.SemiBold) }
-    Spacer(Modifier.height(u(1.8f)))
+    (b.holiday(d)?.let { it.name to it.off } ?: Holidays.remark(d)?.let { it to false })?.let { (name, off) -> T(name, 3.4f, Modifier.padding(top = u(0.3f)), if (off) C.Red else C.Muted, weight = FontWeight.SemiBold) }
+    Spacer(Modifier.height(u(1f)))
     Rule(color = C.Print, thick = 1.5.dp)
 }
 
@@ -154,15 +153,15 @@ private fun Almanac(d: LocalDate, b: Book) {
     val city = CITIES[b.prefs.city.coerceIn(CITIES.indices)]
     val sun = remember(d, city) { Sky.sun(d, city.lat, city.lon, ZoneId.systemDefault()) }
     fun f(t: LocalTime?) = t?.let { clock(d.atTime(it)) } ?: "–"
-    Row(Modifier.padding(vertical = u(0.6f)), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.padding(vertical = u(0.3f)), verticalAlignment = Alignment.CenterVertically) {
         val ink = C.Muted
-        Canvas(Modifier.size(u(3.6f))) {
+        Canvas(Modifier.size(u(3.2f))) {
             drawCircle(ink, size.minDimension * 0.22f)
             for (i in 0..7) { val a = i * Math.PI.toFloat() / 4; val v = Offset(kotlin.math.cos(a), kotlin.math.sin(a)); drawLine(ink, center + v * (size.width * 0.34f), center + v * (size.width * 0.48f), 1.2.dp.toPx()) }
         }
-        T(" ${f(sun.first)} – ${f(sun.second)}", 3.6f, color = ink)
+        T(" ${f(sun.first)} – ${f(sun.second)}", 3.2f, color = ink)
         Spacer(Modifier.width(u(2.5f)))
-        Moon(remember(d) { Sky.moon(d) }, Modifier.size(u(3.4f)))
+        Moon(remember(d) { Sky.moon(d) }, Modifier.size(u(3f)))
     }
 }
 
@@ -172,10 +171,10 @@ private fun Modifier.lineBelow() = drawBehind { paperRow(size.height, size.heigh
 private fun EventLine(e: Ev, d: LocalDate, b: Book) {
     val ink = b.ink(e)
     Row(Modifier.fillMaxWidth().height(u(STEP)).lineBelow().tap("Udalosť") { b.onEvent(e) }, verticalAlignment = Alignment.CenterVertically) {
-        // Every line starts at the edge with its time, whole days with words.
-        val time = when { e.whole(d) -> "celý deň"; e.firstDay == d -> e.time; else -> "do ${clock(e.stop)}" }
-        T(time, if (e.whole(d) || e.firstDay != d) 3.1f else 3.9f, Modifier.width(u(10.6f)), C.Muted, weight = FontWeight.SemiBold, ellipsis = false)
-        Canvas(Modifier.padding(end = u(1.4f)).size(u(2.4f))) { drawCircle(ink, size.minDimension / 2 - 1.dp.toPx(), style = Stroke(1.6.dp.toPx())) }
+        // Every line starts at the edge with its time, whole days with "CD" (celý deň).
+        val time = when { e.whole(d) -> "CD"; e.firstDay == d -> e.time; else -> "do ${clock(e.stop)}" }
+        T(time, if (!e.whole(d) && e.firstDay != d) 2.9f else 3.9f, Modifier.width(u(9.4f)), C.Muted, weight = FontWeight.SemiBold, ellipsis = false)
+        T("–", 4.4f, Modifier.width(u(3.6f)), ink, ellipsis = false)
         HandText(e.name, 5.9f, b, Modifier.weight(1f, fill = false).wrapContentHeight(unbounded = true), ink, line = 1.9f)
         if (b.prefs.places && e.place.isNotBlank()) T("  ${e.place.lineSequence().first()}", 3.2f, Modifier.weight(0.5f, fill = false), C.Muted)
     }
