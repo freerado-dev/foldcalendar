@@ -66,13 +66,13 @@ fun MonthPage(first: LocalDate, chosen: LocalDate?, b: Book) {
         for (w in 0 until weeks) {
             Rule()
             Row(Modifier.weight(1f).fillMaxWidth()) {
-                T("${start.plusWeeks(w.toLong()).weekNumber()}", 2.7f, Modifier.width(u(4.5f)).padding(top = u(1.4f)), C.Muted.copy(alpha = 0.8f))
+                T(if (b.prefs.weekNumbers) "${start.plusWeeks(w.toLong()).weekNumber()}" else "", 2.7f, Modifier.width(u(4.5f)).padding(top = u(1.4f)), C.Muted.copy(alpha = 0.8f))
                 for (i in 0..6) {
                     val d = start.plusDays(w * 7L + i)
                     val inside = d.month == first.month
                     Box(
                         Modifier.weight(1f).fillMaxHeight().clipToBounds()
-                            .background(if (d == chosen) C.Print.copy(alpha = 0.10f) else if (i >= 5) C.Soft.copy(alpha = 0.7f) else C.Page)
+                            .background(if (d == chosen) C.Print.copy(alpha = 0.10f) else if (i >= 5 && b.prefs.weekend) C.Soft.copy(alpha = 0.7f) else C.Page)
                             .drawBehind { if (i > 0) drawLine(C.Line.copy(alpha = 0.6f), Offset.Zero, Offset(0f, size.height), 1f) }
                             .semantics { contentDescription = d.long() }
                             .combinedClickable(remember { MutableInteractionSource() }, null, onLongClick = { b.onNew(d.atTime(suggest(d, b)), false) }) { b.onDay(d) }
@@ -81,7 +81,7 @@ fun MonthPage(first: LocalDate, chosen: LocalDate?, b: Book) {
             }
         }
         Rule(color = C.Print)
-        val list = Holidays.inRange(first, first.plusMonths(1).minusDays(1))
+        val list = if (b.prefs.holidays) Holidays.inRange(first, first.plusMonths(1).minusDays(1)) else emptyList()
         Column(Modifier.fillMaxWidth().padding(top = u(1.4f)), verticalArrangement = Arrangement.spacedBy(u(0.2f))) {
             if (list.isEmpty()) Caps("${first.lengthOfMonth()} dní", 2.8f)
             else T(list.joinToString("   ") { (d, h) -> "${d.dayOfMonth}. ${h.name}" }, 3.1f, color = C.Red, lines = 2)
@@ -92,7 +92,7 @@ fun MonthPage(first: LocalDate, chosen: LocalDate?, b: Book) {
 @Composable
 private fun Cell(d: LocalDate, b: Book) = Column(Modifier.fillMaxSize().padding(horizontal = u(0.7f), vertical = u(0.7f))) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        T("${d.dayOfMonth}", 5f, Modifier.padding(start = u(0.6f)).circled(d == b.today, 0.62f), if (Holidays.red(d)) C.Red else C.Ink, Serif, FontWeight.SemiBold, line = 1.1f, ellipsis = false)
+        T("${d.dayOfMonth}", 5f, Modifier.padding(start = u(0.6f)).circled(d == b.today, 0.62f), if (b.red(d)) C.Red else C.Ink, Serif, FontWeight.SemiBold, line = 1.1f, ellipsis = false)
         Spacer(Modifier.weight(1f))
         // Something is written on that day's page.
         if (b.pages.has(View.DAY, Pages.of(View.DAY, d))) Box(Modifier.padding(end = u(0.6f)).size(u(1.3f)).clip(CircleShape).background(C.Hand))
@@ -135,7 +135,7 @@ private fun MiniMonth(first: LocalDate, b: Book, modifier: Modifier) {
         val events = b.events.days
         Canvas(Modifier.weight(1f).fillMaxWidth()) {
             val cw = size.width / 7; val rh = size.height / 7
-            val style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontSize = minOf(px * 3.4f, rh / density * 0.80f, cw / density * 0.82f).sp)
+            val style = TextStyle(fontFamily = Sans, fontWeight = FontWeight.Medium, fontFeatureSettings = FIGURES, fontSize = (minOf(px * 3.4f, rh / density * 0.80f, cw / density * 0.82f) * F.label.label).sp)
             fun put(s: String, col: Int, row: Int, color: androidx.compose.ui.graphics.Color) {
                 val l = measurer.measure(s, style)
                 drawText(l, color, Offset(cw * (col + 0.5f) - l.size.width / 2f, rh * (row + 0.5f) - l.size.height / 2f))
@@ -144,10 +144,10 @@ private fun MiniMonth(first: LocalDate, b: Book, modifier: Modifier) {
             val lead = first.dayOfWeek.value - 1
             for (n in 1..first.lengthOfMonth()) {
                 val d = first.withDayOfMonth(n); val i = lead + n - 1
-                put("$n", i % 7, i / 7 + 1, if (Holidays.red(d)) C.Red else C.Ink)
+                put("$n", i % 7, i / 7 + 1, if (b.red(d)) C.Red else C.Ink)
                 val c = Offset(cw * (i % 7 + 0.5f), rh * (i / 7 + 1.5f))
                 if (d in events) drawCircle(C.Print.copy(alpha = 0.75f), 1.2.dp.toPx(), Offset(c.x, c.y + rh * 0.46f))
-                if (d == b.today) penCircle(c, minOf(cw * 0.52f, rh * 0.7f), rh * 0.48f, C.Red, 1.5.dp.toPx())
+                if (d == b.today) markToday(c, minOf(cw * 0.52f, rh * 0.7f), rh * 0.48f, 1.5.dp.toPx())
             }
         }
     }

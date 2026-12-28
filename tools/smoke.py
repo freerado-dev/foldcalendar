@@ -86,7 +86,32 @@ def phone():
     tap("Písať perom"); path([(300, 1100), (420, 1040), (560, 1120), (700, 1050)]); tap("Zvýrazňovač"); path([(200, 800), (500, 800)]); shot("phone-pen"); tap("Späť"); shot("phone-pen-undo"); tap("Hotovo")
     sh(f"shell am force-stop {APP}"); start(); xy(500, 700); time.sleep(3); tap("Deň"); shot("phone-restart")
     tap("Hľadať"); time.sleep(1); tap("Názov*"); sh("shell input text 'obje'"); time.sleep(1); shot("phone-search"); back(); back()
-    tap("Nastavenia"); shot("phone-settings"); tap("Ľadový"); back(); time.sleep(1); shot("phone-ice"); tap("Týždeň"); tap("Ďalšia strana"); tap("Ďalšia strana"); time.sleep(1); shot("phone-ice-week"); tap("Dnes *"); tap("Nastavenia"); tap("Krémový"); back()
+    settings()
+def topic(name, wide=False):
+    if not wide: tap("Späť na nastavenia")
+    tap(name)
+def settings():
+    tap("Nastavenia"); shot("set-list"); tap("Vzhľad"); shot("set-look"); tap("Téma Ľadová"); tap("Podčiarknutý") or (swipe(500, 1400, 500, 500), tap("Podčiarknutý")); swipe(500, 1500, 500, 300); tap("Podčiarknutý"); tap("Štvorčeky"); shot("set-look2")
+    topic("Písmo"); shot("set-type"); tap("Elegancia"); shot("set-type-elegancia"); tap("Celá apka"); swipe(500, 1500, 500, 700); shot("set-type-app"); tap("JetBrains Mono"); shot("set-type-mono"); swipe(500, 900, 500, 1600); swipe(500, 900, 500, 1600); tap("Rukopis"); swipe(500, 1500, 500, 700); shot("set-type-hand"); tap("Reenie Beanie")
+    topic("Obálka a otvorenie"); shot("set-cover"); topic("Čo je vytlačené"); shot("set-print"); topic("Udalosti"); shot("set-events"); topic("Kalendáre"); shot("set-calendars"); topic("Ovládanie"); shot("set-handling")
+    topic("Záloha a obnovenie"); shot("set-backup"); tap("Uložiť zálohu"); time.sleep(3); shot("set-save"); tap("SAVE") or tap("Save"); time.sleep(3); shot("set-saved")
+    topic("O aplikácii"); shot("set-about"); tap("Späť na nastavenia"); tap("Zavrieť nastavenia"); time.sleep(1); views("styled")
+    tap("Deň"); tap("Nastavenia"); tap("Záloha a obnovenie"); tap("Obnoviť pôvodné"); shot("set-reset"); tap("Vrátiť"); shot("set-reset-done"); tap("Obnoviť zo zálohy"); time.sleep(3); shot("set-pick"); tap("FoldCalendar*"); time.sleep(3); shot("set-import"); tap("Obnoviť"); time.sleep(2); shot("set-imported")
+    tap("Obnoviť pôvodné"); tap("Vrátiť"); time.sleep(1); back(); back(); time.sleep(1); shot("reset-day")
+SETS = ("Elegancia", "Zápisník", "Moderná", "Retro", "Písací stroj", "Školská", "Kniha")
+THEMES = ("Kraft", "Ružová", "Šalviová", "Levanduľová", "Slnečná", "Morská", "Noviny")
+def styles():
+    size(2184, 1968, 380); start()
+    for i, (s, t) in enumerate(zip(SETS, THEMES)):
+        tap("Nastavenia"); tap("Vzhľad"); tap("Téma " + t); tap("Písmo"); tap(s); time.sleep(1)
+        if i in (0, 3): shot("wide-set-" + str(i))
+        tap("Zavrieť nastavenia"); tap(("Deň", "Týždeň", "Mesiac", "Rok")[i % 4]); shot("style-" + str(i))
+    sh("shell cmd uimode night yes"); time.sleep(2)
+    for i, t in enumerate(("Polnoc", "Tabuľa", "Espresso", "Čierna")):
+        tap("Nastavenia"); tap("Vzhľad"); swipe(1500, 1500, 1500, 800); tap("Téma " + t)
+        if i == 0: shot("wide-set-night")
+        tap("Zavrieť nastavenia"); tap(("Deň", "Týždeň", "Mesiac", "Rok")[i % 4]); shot("night-" + str(i))
+    sh("shell cmd uimode night no"); time.sleep(1); tap("Nastavenia"); tap("Záloha a obnovenie"); tap("Obnoviť pôvodné"); tap("Vrátiť"); tap("Zavrieť nastavenia")
 def wide():
     size(2184, 1968, 380); start(); shot("wide-as-is"); views("wide"); tap("Mesiac")
     xy(500, 900); shot("wide-month-pick"); tap("Týždeň"); tap("Ďalšia strana"); time.sleep(1); shot("wide-week-next"); tap("Dnes *"); time.sleep(1)
@@ -99,5 +124,5 @@ def other():
     sh("shell settings put system font_scale 1.3"); time.sleep(2); size(1080, 1728, 420); shot("phone-bigfont"); tap("Týždeň"); shot("phone-bigfont-week"); sh("shell settings put system font_scale 1.0")
     log.write(sh(f"shell am start -W -a android.intent.action.VIEW -d content://com.android.calendar/time/{int(now.timestamp() * 1000) + 40 * 86400000} {APP}")); time.sleep(2); shot("jump")
     size(1728, 1080, 420); shot("cover-landscape")
-for f in (first, phone, wide, night, other): step(f)
+for f in (first, phone, styles, wide, night, other): step(f)
 open("shots/crash.txt", "w").write(sh("logcat -d -b crash")[-20000:]); open("shots/app.txt", "w").write(sh("logcat -d -s FoldCalendar")[-8000:])

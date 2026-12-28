@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.AtomicFile
 import android.util.Log
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -12,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -38,7 +40,27 @@ class PageStore(ctx: Context) {
     fun has(v: View, page: Int) = written.containsKey(key(v, page))
 
     fun get(v: View, page: Int): PageData = byKey(key(v, page))
-    fun byKey(k: String): PageData = loaded.getOrPut(k) { if (File(dir, "$k.json").exists()) read(k) else PageData(k) }
+    private var edition by mutableIntStateOf(0) // grows when a backup was read, so pages on screen are looked up again
+    fun byKey(k: String): PageData = edition.let { loaded.getOrPut(k) { if (File(dir, "$k.json").exists()) read(k) else PageData(k) } }
+
+    val count get() = written.size
+
+    suspend fun export(): JSONObject = withContext(io.coroutineContext) {
+        JSONObject().apply { dir.list().orEmpty().filter { it.endsWith(".json") }.forEach { n -> runCatching { put(n.removeSuffix(".json"), JSONObject(file(n.removeSuffix(".json")).readFully().decodeToString())) } } }
+    }
+
+    /** Adds pages of a backup; a page that is in both comes from the backup. Returns their number. */
+    suspend fun import(o: JSONObject): Int {
+        val keys = o.keys().asSequence().filter { it.matches(Regex("[DWMY][0-9]{1,7}(all)?")) && o.optJSONObject(it) != null }.toList()
+        withContext(io.coroutineContext) { keys.forEach { k -> write(k, o.getJSONObject(k).toString()) } }
+        loaded.clear(); keys.forEach { written[it] = true }; edition++
+        return keys.size
+    }
+
+    private fun write(k: String, s: String) {
+        val f = file(k); val out = f.startWrite()
+        try { out.write(s.toByteArray()); f.finishWrite(out) } catch (e: Exception) { f.failWrite(out); throw e }
+    }
 
     fun setText(p: PageData, text: String) { p.text = text; save(p) }
     fun setStrokes(p: PageData, strokes: List<Stroke>) { p.strokes = strokes; save(p) }
@@ -64,8 +86,7 @@ class PageStore(ctx: Context) {
                 val o = JSONObject().put("text", text).put("ink", JSONArray().apply {
                     ink.forEach { s -> put(JSONObject().put("c", s.color).put("w", s.width.toDouble()).put("m", s.marker).put("p", s.points.joinToString(" ") { Math.round(it * 10000).toString() })) }
                 })
-                val out = f.startWrite()
-                try { out.write(o.toString().toByteArray()); f.finishWrite(out) } catch (e: Exception) { f.failWrite(out); throw e }
+                write(p.key, o.toString())
             }.onFailure { Log.w("FoldCalendar", "save", it) }
         }
     }

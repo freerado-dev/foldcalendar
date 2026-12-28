@@ -10,5 +10,6 @@ Vreckový kalendár pre **Samsung Galaxy Z Fold 8**, sesterská apka FoldNotes: 
 - Udalosti číta a zapisuje priamo do kalendára v telefóne (Google, Samsung). Upozornenia ukazuje systémový kalendár.
 - Poznámky a kresby ostávajú v apke.
 
-Apka je vo vetve `calendar` repozitára foldnotes; push do nej zverejní `FoldCalendar.apk` v release `calendar`.
-Vetva `calendar-dev` preklikne apku v emulátore a snímky uloží do vetiev `shots-calendar-*`.
+- Nastavenia: 15 tém, 18 tlačových písiem, 12 rukopisov, vlastné farby, záloha do súboru.
+
+Push do `main` zverejní `FoldCalendar.apk` v release `latest`. Vetva `dev` preklikne apku v emulátore a snímky uloží do vetvy `shots`.

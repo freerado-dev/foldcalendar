@@ -1,7 +1,7 @@
 name: Build FoldCalendar APK
 on:
   push:
-    branches: [calendar]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
@@ -19,11 +19,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           cp app/build/outputs/apk/release/app-release.apk FoldCalendar.apk
-          gh release delete calendar --yes --cleanup-tag || true
-          gh release create calendar FoldCalendar.apk --title "FoldCalendar APK" --notes "Automatický build z commitu ${GITHUB_SHA::7}" --target "$GITHUB_SHA" --latest=false
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest FoldCalendar.apk --title "FoldCalendar APK" --notes "Automatický build z commitu ${GITHUB_SHA::7}" --target "$GITHUB_SHA" --latest
           for attempt in 1 2 3 4 5 6; do
             sleep 8
-            code=$(curl -s -o /dev/null -L -w "%{http_code}" "https://github.com/${GITHUB_REPOSITORY}/releases/download/calendar/FoldCalendar.apk" || true)
+            code=$(curl -s -o /dev/null -L -w "%{http_code}" "https://github.com/${GITHUB_REPOSITORY}/releases/download/latest/FoldCalendar.apk" || true)
             echo "attempt $attempt: download link answers $code"
             [ "$code" = "200" ] && exit 0
           done

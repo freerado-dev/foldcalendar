@@ -26,7 +26,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.foldcalendar.app.model.Ev
-import com.foldcalendar.app.model.Holidays
 import com.foldcalendar.app.model.MONTHS
 import com.foldcalendar.app.model.WEEKDAYS_SHORT
 import com.foldcalendar.app.model.columns
@@ -41,14 +40,14 @@ fun WeekPage(monday: LocalDate, right: Boolean, b: Book) {
     val week = (0..6).map { monday.plusDays(it.toLong()) }
     // The same hours on both pages, so the lines meet over the spine.
     val timed = week.take(5).flatMap { d -> b.on(d).filter { !it.allDay }.map { minutes(it, d) } }
-    val from = minOf(7, timed.minOfOrNull { it.first / 60 } ?: 7)
-    val to = maxOf(20, timed.maxOfOrNull { (it.second + 59) / 60 } ?: 20).coerceAtMost(24)
+    val from = minOf(b.prefs.dayFrom, timed.minOfOrNull { it.first / 60 } ?: 24).coerceIn(0, 23)
+    val to = maxOf(b.prefs.dayTo, timed.maxOfOrNull { (it.second + 59) / 60 } ?: 0).coerceIn(from + 1, 24)
     Column(Modifier.fillMaxSize().padding(horizontal = u(4f)).padding(top = u(4f), bottom = u(3f))) {
         val sunday = week[6]
         Row(Modifier.fillMaxWidth().height(u(9f)), verticalAlignment = Alignment.Bottom) {
             if (!right) T("${monday.dayOfMonth}. ${monday.monthValue}. – ${sunday.dayOfMonth}. ${sunday.monthValue}.", 7f, font = Serif, weight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
-            if (right) Caps("${monday.weekNumber()}. týždeň", 3.4f, Modifier.padding(bottom = u(1.2f)), C.Print) else Caps(MONTHS[monday.monthValue - 1], 3.4f, Modifier.padding(bottom = u(1.2f)), C.Print)
+            if (right) Caps(if (b.prefs.weekNumbers) "${monday.weekNumber()}. týždeň" else "${sunday.year}", 3.4f, Modifier.padding(bottom = u(1.2f)), C.Print) else Caps(MONTHS[monday.monthValue - 1], 3.4f, Modifier.padding(bottom = u(1.2f)), C.Print)
         }
         Rule(Modifier.padding(top = u(1f)), C.Print, 1.5.dp)
         Row(Modifier.weight(1f).fillMaxWidth().padding(top = u(1.5f))) {
@@ -81,11 +80,11 @@ private fun minutes(e: Ev, d: LocalDate): Pair<Int, Int> {
 
 @Composable
 private fun DayHead(d: LocalDate, b: Book, modifier: Modifier, whole: Boolean = true) {
-    val red = Holidays.red(d); val today = d == b.today
+    val red = b.red(d); val today = d == b.today
     Column(modifier.clipToBounds().tap("Otvoriť deň") { b.onDay(d) }) {
         Caps(WEEKDAYS_SHORT[d.dayOfWeek.value - 1], 3.4f, color = if (red) C.Red else if (today) C.Print else C.Muted)
         T("${d.dayOfMonth}", 9f, Modifier.padding(start = u(if (today) 1.8f else 0f), top = u(0.6f), bottom = u(0.8f)).circled(today, 0.62f), if (red) C.Red else C.Ink, Serif, FontWeight.SemiBold, line = 1f, ellipsis = false)
-        val h = Holidays.of(d)
+        val h = b.holiday(d)
         if (h != null) T(h.name, 3f, color = if (h.off) C.Red else C.Muted, weight = FontWeight.SemiBold)
         else if (b.prefs.nameDays) T(nameDay(d), 3.2f, color = C.Print)
         if (whole) {

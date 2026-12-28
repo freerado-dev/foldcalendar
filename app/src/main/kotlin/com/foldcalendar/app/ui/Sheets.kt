@@ -59,12 +59,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.foldcalendar.app.data.CalendarStore
 import com.foldcalendar.app.data.PageStore
-import com.foldcalendar.app.data.Prefs
-import com.foldcalendar.app.model.CITIES
 import com.foldcalendar.app.model.Draft
 import com.foldcalendar.app.model.Ev
 import com.foldcalendar.app.model.Repeat
-import com.foldcalendar.app.model.View
 import com.foldcalendar.app.model.WEEKDAYS_SHORT
 import com.foldcalendar.app.model.clock
 import com.foldcalendar.app.model.long
@@ -97,28 +94,28 @@ private fun Bottom(onDismiss: () -> Unit, head: (@Composable () -> Unit)? = null
 }
 
 @Composable
-private fun Title(t: String) = Text(t, fontFamily = Serif, fontWeight = FontWeight.SemiBold, fontSize = 25.sp, color = C.Ink)
+fun Title(t: String) = Text(t, fontFamily = Serif, fontWeight = FontWeight.SemiBold, fontSize = 25.sp, color = C.Ink)
 
 @Composable
-private fun Section(t: String) = Text(t.uppercase(), Modifier.padding(top = 18.dp, bottom = 8.dp), fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, letterSpacing = 1.2.sp, color = C.Muted)
+fun Section(t: String) = Text(t.uppercase(), Modifier.padding(top = 18.dp, bottom = 8.dp), fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, letterSpacing = 1.2.sp, color = C.Muted)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Chips(content: @Composable () -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
+fun Chips(content: @Composable () -> Unit) = FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 
 @Composable
-private fun Field(value: String, hint: String, modifier: Modifier = Modifier, single: Boolean = true, size: Int = 17, onChange: (String) -> Unit) = Box(
+fun Field(value: String, hint: String, modifier: Modifier = Modifier, single: Boolean = true, size: Int = 17, onChange: (String) -> Unit) = Box(
     modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.Soft).border(1.dp, C.Line, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 12.dp)
 ) {
     if (value.isEmpty()) Text(hint, color = C.Muted, fontSize = size.sp)
     BasicTextField(
-        value, onChange, Modifier.fillMaxWidth(), singleLine = single, textStyle = TextStyle(fontSize = size.sp, color = C.Ink), cursorBrush = SolidColor(C.Print),
+        value, onChange, Modifier.fillMaxWidth(), singleLine = single, textStyle = TextStyle(fontFamily = Sans, fontSize = size.sp, color = C.Ink), cursorBrush = SolidColor(C.Print),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
     )
 }
 
 @Composable
-private fun Toggle(text: String, on: Boolean, onChange: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().clickable { onChange(!on) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+fun Toggle(text: String, on: Boolean, onChange: (Boolean) -> Unit) = Row(Modifier.fillMaxWidth().clickable { onChange(!on) }.padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
     Text(text, Modifier.weight(1f), fontSize = 16.sp, color = C.Ink); Switch(on, onChange)
 }
 
@@ -172,11 +169,11 @@ fun EventSheet(e: Ev, store: CalendarStore, onEdit: (Draft) -> Unit, onDismiss: 
     )
 }
 
-private val TIMED = listOf(null, 0, 10, 30, 60, 1440)
+val TIMED = listOf(null, 0, 10, 30, 60, 1440)
 // Whole days start at midnight; these fall on nine in the morning.
 private val WHOLE = listOf(null, 900, 9540)
 
-private fun label(m: Int?, allDay: Boolean): String = when {
+fun label(m: Int?, allDay: Boolean): String = when {
     m == null -> "Bez pripomienky"
     allDay && m == 900 -> "Deň vopred o 9:00"
     allDay && m == 9540 -> "Týždeň vopred o 9:00"
@@ -213,7 +210,7 @@ fun EditSheet(start: Draft, store: CalendarStore, onDismiss: () -> Unit) {
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(C.Soft).border(1.dp, C.Line, RoundedCornerShape(12.dp)).padding(horizontal = 14.dp, vertical = 12.dp)) {
             if (title.text.isEmpty()) Text("Čo máš v pláne?", color = C.Muted, fontSize = 20.sp)
             BasicTextField(
-                title, { title = it }, Modifier.fillMaxWidth().focusRequester(focus), textStyle = TextStyle(fontSize = 20.sp, color = C.Ink), cursorBrush = SolidColor(C.Print), maxLines = 3,
+                title, { title = it }, Modifier.fillMaxWidth().focusRequester(focus), textStyle = TextStyle(fontFamily = Sans, fontSize = 20.sp, color = C.Ink), cursorBrush = SolidColor(C.Print), maxLines = 3,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
             )
         }
@@ -291,44 +288,5 @@ fun SearchSheet(store: CalendarStore, today: LocalDate, onPick: (LocalDate) -> U
             Rule()
         }
         Spacer(Modifier.height(120.dp))
-    }
-}
-
-@Composable
-private fun Dots(colors: List<Int>, on: Int, onPick: (Int) -> Unit) = Chips {
-    colors.forEach { c -> Box(Modifier.size(38.dp).clip(CircleShape).border(if (c == on) 2.5.dp else 1.dp, if (c == on) C.Print else C.Line, CircleShape).padding(5.dp).clip(CircleShape).background(Color(c)).clickable { onPick(c) }) }
-}
-
-@Composable
-fun SettingsSheet(p: Prefs, store: CalendarStore, onDismiss: () -> Unit) = Bottom(onDismiss) {
-    Title("Nastavenia")
-    Section("Papier")
-    Chips { PAPERS.forEachIndexed { i, x -> Chip(x.name, p.paper == i, dot = x.page) { p.paper = i } } }
-    Toggle("Nočný papier, keď je telefón v tmavom režime", p.autoNight) { p.autoNight = it }
-    Section("Rukopis")
-    Chips {
-        HANDS.forEach { h ->
-            Box(Modifier.clip(CircleShape).background(if (p.font == h.id) C.Print else C.Soft).clickable { p.font = h.id }.padding(horizontal = 14.dp, vertical = 6.dp)) {
-                Text(h.name, fontFamily = h.family, fontSize = (18 * h.scale).sp, color = if (p.font == h.id) C.OnPrint else C.Ink)
-            }
-        }
-    }
-    Toggle("Udalosti vo farbe kalendára", p.colored) { p.colored = it }
-    Section("Otvoriť na")
-    Chips { View.entries.forEach { v -> Chip(v.label, p.opening == v.ordinal) { p.opening = v.ordinal } } }
-    Section("Obálka")
-    Toggle("Ukázať obálku pri spustení", p.showCover) { p.showCover = it }
-    Field(p.owner, "Meno na obálke") { p.owner = it }
-    Spacer(Modifier.height(10.dp))
-    Dots(COVER_COLORS, p.coverColor) { p.coverColor = it }
-    Spacer(Modifier.height(10.dp))
-    Dots(BAND_COLORS, p.bandColor) { p.bandColor = it }
-    Section("Tlač")
-    Toggle("Meniny", p.nameDays) { p.nameDays = it; store.reload() }
-    Text("Východ a západ slnka pre", Modifier.padding(vertical = 6.dp), fontSize = 16.sp, color = C.Ink)
-    Chips { CITIES.forEachIndexed { i, c -> Chip(c.name, p.city == i) { p.city = i } } }
-    if (store.calendars.isNotEmpty()) {
-        Section("Zobrazené kalendáre")
-        store.calendars.forEach { c -> Toggle(if (c.account.isBlank() || c.account == c.name) c.name else "${c.name}  ·  ${c.account}", c.id !in p.hidden) { on -> p.hidden = if (on) p.hidden - c.id else p.hidden + c.id; store.reload() } }
     }
 }

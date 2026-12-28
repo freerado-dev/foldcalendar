@@ -1,8 +1,8 @@
-# Builds, clicks through the app in an emulator and stores screenshots (or the build log) on a "shots-calendar-*" branch.
+# Builds, clicks through the app in an emulator and stores screenshots (or the build log) on the "shots" branch.
 name: Emulator check of FoldCalendar
 on:
   push:
-    branches: [calendar-dev]
+    branches: [dev]
   workflow_dispatch:
 permissions:
   contents: write
@@ -32,6 +32,6 @@ jobs:
           script: python3 tools/smoke.py
       - if: always()
         run: |
-          mkdir -p shots; cd shots && git init -q && git checkout -q -b shots-calendar && git add -A
+          mkdir -p shots; cd shots && git init -q && git checkout -q -b shots && git add -A
           git -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm shots
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" shots-calendar
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${GITHUB_REPOSITORY}" shots

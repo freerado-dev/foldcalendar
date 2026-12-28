@@ -97,7 +97,7 @@ fun RoundButton(icon: ImageVector, label: String, size: Int = 40, selected: Bool
 
 /** [jump] is a day asked for from outside (a launcher or a clock). */
 @Composable
-fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: LocalDate?, onJumped: () -> Unit, onGrant: () -> Unit, onClose: () -> Unit) {
+fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: LocalDate?, onJumped: () -> Unit, onGrant: () -> Unit, onSettings: () -> Unit, onClose: () -> Unit) {
     var now by remember { mutableStateOf(LocalDateTime.now()) }
     LaunchedEffect(Unit) { while (true) { now = LocalDateTime.now(); delay(60_000L - System.currentTimeMillis() % 60_000 + 50) } }
     val today = now.toLocalDate()
@@ -117,12 +117,11 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
     var event by remember { mutableStateOf<Ev?>(null) }
     var draft by remember { mutableStateOf<Draft?>(null) }
     var note by remember { mutableStateOf<Pair<String, String>?>(null) }
-    var settings by remember { mutableStateOf(false) }
     var search by remember { mutableStateOf(false) }
 
     fun new(t: LocalDateTime, allDay: Boolean) {
         if (!events.granted) { onGrant(); return }
-        draft = Draft(from = t, to = t.plusHours(1), allDay = allDay, calendar = events.defaultCalendar())
+        draft = Draft(from = t, to = t.plusMinutes(prefs.length.coerceIn(5, 1440).toLong()), allDay = allDay, calendar = events.defaultCalendar(), reminder = prefs.reminder.takeIf { it >= 0 })
     }
 
     BackHandler {
@@ -151,7 +150,7 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
         fun go(delta: Int) { val p = target + delta * step; if (p in 0..Pages.max(view)) landed(p) }
 
         val b = Book(
-            prefs, events, pages, now, HANDS.firstOrNull { it.id == prefs.font } ?: HANDS[0],
+            prefs, events, pages, now, handOf(prefs.font, prefs.handSize),
             // On a spread a tap in the month table brings the day to the right page, a second one opens it.
             onDay = { d -> if (view == View.MONTH && spread && d != chosen(target)) { page = Pages.of(View.MONTH, d); anchorDay = d.toEpochDay() } else show(View.DAY, d) },
             onMonth = { show(View.MONTH, if (it.year == anchor.year && it.month == anchor.month) anchor else if (it.year == today.year && it.month == today.month) today else it) },
@@ -163,13 +162,13 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
             Row(Modifier.fillMaxWidth().height(if (wide) 56.dp else 50.dp).padding(horizontal = if (wide) 18.dp else 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 val inSight = (target until target + step).any { Pages.contains(view, it, today) } && (view != View.MONTH || !spread || chosen(target) == today)
                 Text(
-                    "Dnes ${today.dayOfMonth}. ${today.monthValue}.", fontFamily = Serif, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = if (inSight) C.Muted else C.Red, maxLines = 1,
+                    "Dnes ${today.dayOfMonth}. ${today.monthValue}.", fontFamily = Serif, fontWeight = FontWeight.SemiBold, fontSize = (17 * F.head.head).sp, color = if (inSight) C.Muted else C.Red, maxLines = 1,
                     modifier = Modifier.clip(CircleShape).then(if (inSight) Modifier else Modifier.background(C.Card)).clickable { show(view, today) }.padding(horizontal = 12.dp, vertical = 6.dp),
                 )
                 Spacer(Modifier.weight(1f))
                 RoundButton(Icons.Default.Search, "Hľadať") { search = true }
                 RoundButton(Icons.Default.Brush, "Písať perom", selected = pen.on) { if (pen.on) pen.close() else pen.on = true }
-                RoundButton(Icons.Default.Settings, "Nastavenia") { settings = true }
+                RoundButton(Icons.Default.Settings, "Nastavenia") { onSettings() }
                 RoundButton(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Predošlá strana", enabled = target > 0) { go(-1) }
                 RoundButton(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Ďalšia strana") { go(1) }
             }
@@ -180,7 +179,7 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
                 val year = (at ?: Pages.first(view, target)).year
                 val jumpTo = { m: Int -> show(if (view == View.YEAR) View.MONTH else view, LocalDate.of(year, m, 1).let { if (it.year == today.year && it.month == today.month) today else it }) }
                 val tab = if (wide) 34.dp else 25.dp
-                if (spread) Tabs(true, 1..(at?.monthValue ?: 6), at?.monthValue, Modifier.width(tab).fillMaxHeight(), jumpTo) else Spacer(Modifier.width(8.dp))
+                if (!prefs.tabs) Spacer(Modifier.width(12.dp)) else if (spread) Tabs(true, 1..(at?.monthValue ?: 6), at?.monthValue, Modifier.width(tab).fillMaxHeight(), jumpTo) else Spacer(Modifier.width(8.dp))
                 Box(Modifier.weight(1f).fillMaxHeight().stack(spread)) {
                     AnimatedContent(view, transitionSpec = { (fadeIn(tween(240)) + scaleIn(tween(240), 0.965f)) togetherWith fadeOut(tween(140)) }, label = "view") { v ->
                         val turner = remember { PageTurner() }
@@ -188,9 +187,9 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
                         val live = v == view
                         val target2 = if (live) target else Pages.of(v, anchor).let { if (stepOf(v) == 2) it - it % 2 else it }
                         val limits = rememberUpdatedState(stepOf(v) to Pages.max(v))
-                        Box(Modifier.fillMaxSize().then(if (pen.on) Modifier else Modifier.turns(turner, { limits.value }, { turn.value(it) }))) {
+                        Box(Modifier.fillMaxSize().then(if (pen.on || !prefs.swipe) Modifier else Modifier.turns(turner, prefs.curl, { limits.value }, { turn.value(it) }))) {
                             CurlFlipper(
-                                target = target2, spread = spread, single = Pages.step(v), paperColor = { C.Page }, turner = turner,
+                                target = target2, spread = spread, single = Pages.step(v), animate = prefs.curl, paperColor = { C.Page }, turner = turner,
                                 onDragTurn = { landed(it) }, onDragBack = {},
                             ) { i, interactive, m ->
                                 Sheet(spread, i % 2 == 1, m) {
@@ -212,7 +211,7 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
                         }
                     }
                 }
-                Tabs(false, (if (!spread) 1 else (at?.monthValue ?: 6) + 1)..12, if (spread) null else at?.monthValue, Modifier.width(tab).fillMaxHeight(), jumpTo)
+                if (!prefs.tabs) Spacer(Modifier.width(15.dp)) else Tabs(false, (if (!spread) 1 else (at?.monthValue ?: 6) + 1)..12, if (spread) null else at?.monthValue, Modifier.width(tab).fillMaxHeight(), jumpTo)
             }
 
             // Bottom bar
@@ -226,7 +225,7 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
                                 Modifier.height(40.dp).clip(CircleShape).background(if (on) C.Card else Color.Transparent).border(1.dp, if (on) C.Line else Color.Transparent, CircleShape)
                                     .clickable { if (!on) show(v, anchor) }.padding(horizontal = if (wide) 20.dp else 14.dp),
                                 contentAlignment = Alignment.Center,
-                            ) { Text(v.label, fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, color = if (on) C.Print else C.Muted, maxLines = 1) }
+                            ) { Text(v.label, fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = (17 * F.label.label).sp, color = if (on) C.Print else C.Muted, maxLines = 1) }
                         }
                     }
                     Box(Modifier.size(50.dp).clip(CircleShape).background(C.Print).clickable {
@@ -253,8 +252,7 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
 
     event?.let { e -> EventSheet(e, events, onEdit = { event = null; draft = it }, onDismiss = { event = null }) }
     draft?.let { d -> EditSheet(d, events, onDismiss = { draft = null }) }
-    note?.let { (k, t) -> NoteSheet(pages, k, t, HANDS.firstOrNull { it.id == prefs.font } ?: HANDS[0]) { note = null } }
-    if (settings) SettingsSheet(prefs, events) { settings = false }
+    note?.let { (k, t) -> NoteSheet(pages, k, t, handOf(prefs.font, prefs.handSize)) { note = null } }
     if (search) SearchSheet(events, today, onPick = { search = false; show(View.DAY, it) }) { search = false }
 }
 
@@ -293,14 +291,14 @@ private fun Tabs(left: Boolean, months: IntRange, current: Int?, modifier: Modif
             Modifier.offset(x = if (left) maxWidth - slack - w else slack, y = gap + h * (m - 1)).size(w, h - 2.dp)
                 .clip(shape).background(if (on) C.Page else C.Soft).border(1.dp, C.Line, shape).clickable { onPick(m) }.semantics { contentDescription = MONTHS[m - 1] },
             contentAlignment = Alignment.Center,
-        ) { Text(SHORT[m - 1], fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = with(LocalDensity.current) { (if (big) 12.dp else 8.5.dp).toSp() }, color = if (on) C.Red else C.Muted, maxLines = 1, softWrap = false) }
+        ) { Text(SHORT[m - 1], fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = with(LocalDensity.current) { (if (big) 12.dp else 8.5.dp).toSp() * F.label.label }, color = if (on) C.Red else C.Muted, maxLines = 1, softWrap = false) }
     }
 }
 
 private val SHORT = listOf("JAN", "FEB", "MAR", "APR", "MÁJ", "JÚN", "JÚL", "AUG", "SEP", "OKT", "NOV", "DEC")
 
 /** A finger moved to the side takes the leaf and holds it until it is let go. */
-private fun Modifier.turns(turner: PageTurner, limits: () -> Pair<Int, Int>, go: (Int) -> Unit) = pointerInput(turner) {
+private fun Modifier.turns(turner: PageTurner, follow: Boolean, limits: () -> Pair<Int, Int>, go: (Int) -> Unit) = pointerInput(turner, follow) {
     awaitEachGesture {
         val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
         var holding = false; var turned = false; var grabbed = 0f; var heading = 0f; var far = 0f; var movedAt = 0L
@@ -322,7 +320,7 @@ private fun Modifier.turns(turner: PageTurner, limits: () -> Pair<Int, Int>, go:
                     turner.land()
                     val s = turner.shown(); val (step, max) = limits()
                     if ((if (forward) s + step <= max else s >= step)) {
-                        if (turner.begin(forward)) { holding = true; grabbed = dx; heading = if (forward) -1f else 1f; far = x } else go(if (forward) 1 else -1)
+                        if (follow && turner.begin(forward)) { holding = true; grabbed = dx; heading = if (forward) -1f else 1f; far = x } else go(if (forward) 1 else -1)
                     }
                 }
                 if (turned) ch.consume()

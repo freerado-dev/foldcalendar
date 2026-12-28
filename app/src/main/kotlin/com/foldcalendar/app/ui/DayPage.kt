@@ -46,7 +46,7 @@ private const val STEP = 8f
 /** One day: a big date, almanac facts, events written on the lines and the rest of the page for notes. */
 @Composable
 fun DayPage(d: LocalDate, b: Book, onHead: (() -> Unit)? = null) {
-    val red = Holidays.red(d)
+    val red = b.red(d)
     val data = b.pages.get(View.DAY, Pages.of(View.DAY, d))
     Column(Modifier.fillMaxSize().padding(horizontal = u(6f)).padding(top = u(4f), bottom = u(3f))) {
         Row(if (onHead != null) Modifier.tap("Otvoriť deň", onHead) else Modifier, verticalAlignment = Alignment.CenterVertically) {
@@ -58,11 +58,11 @@ fun DayPage(d: LocalDate, b: Book, onHead: (() -> Unit)? = null) {
             Column(Modifier.weight(1f)) {
                 T(d.weekday(), 7.2f, color = if (red) C.Red else C.Ink, font = Serif, weight = FontWeight.SemiBold)
                 Caps("${d.monthName()} ${d.year}", 3.4f)
-                Almanac(d, b)
+                if (b.prefs.sky) Almanac(d, b)
                 if (b.prefs.nameDays) nameDay(d).let { if (it.isNotEmpty()) T(it, 4.1f, color = C.Print, weight = FontWeight.SemiBold) }
             }
         }
-        (Holidays.of(d)?.let { it.name to it.off } ?: Holidays.remark(d)?.let { it to false })?.let { (name, off) -> T(name, 3.8f, Modifier.padding(top = u(0.5f)), if (off) C.Red else C.Muted, weight = FontWeight.SemiBold) }
+        (b.holiday(d)?.let { it.name to it.off } ?: Holidays.remark(d)?.let { it to false })?.let { (name, off) -> T(name, 3.8f, Modifier.padding(top = u(0.5f)), if (off) C.Red else C.Muted, weight = FontWeight.SemiBold) }
         Spacer(Modifier.height(u(1.8f)))
         Rule(color = C.Print, thick = 1.5.dp)
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
@@ -81,7 +81,7 @@ fun DayPage(d: LocalDate, b: Book, onHead: (() -> Unit)? = null) {
         }
         Rule(color = C.Print)
         Row(Modifier.fillMaxWidth().padding(top = u(1.6f)), horizontalArrangement = Arrangement.SpaceBetween) {
-            Caps("${d.weekNumber()}. týždeň", 2.8f); Caps("${d.dayOfYear}. deň", 2.8f); Caps("do konca roka ${d.lengthOfYear() - d.dayOfYear}", 2.8f)
+            if (b.prefs.weekNumbers) Caps("${d.weekNumber()}. týždeň", 2.8f); Caps("${d.dayOfYear}. deň", 2.8f); Caps("do konca roka ${d.lengthOfYear() - d.dayOfYear}", 2.8f)
         }
     }
 }
@@ -106,7 +106,7 @@ private fun Almanac(d: LocalDate, b: Book) {
     }
 }
 
-private fun Modifier.lineBelow() = drawBehind { drawLine(C.Line, Offset(0f, size.height), Offset(size.width, size.height), 1f) }
+private fun Modifier.lineBelow() = drawBehind { paperRow(size.height, size.height) }
 
 @Composable
 private fun EventLine(e: Ev, d: LocalDate, b: Book) {
@@ -116,6 +116,6 @@ private fun EventLine(e: Ev, d: LocalDate, b: Book) {
         T(time, 3.9f, Modifier.width(u(10.5f)), C.Muted, weight = FontWeight.SemiBold, align = TextAlign.End, ellipsis = false)
         Canvas(Modifier.padding(horizontal = u(1.6f)).size(u(2.6f))) { drawCircle(ink, size.minDimension / 2 - 1.dp.toPx(), style = Stroke(1.6.dp.toPx())) }
         HandText(e.name, 5.9f, b, Modifier.weight(1f, fill = false), ink)
-        if (e.place.isNotBlank()) T("  ${e.place.lineSequence().first()}", 3.2f, Modifier.weight(0.5f, fill = false), C.Muted)
+        if (b.prefs.places && e.place.isNotBlank()) T("  ${e.place.lineSequence().first()}", 3.2f, Modifier.weight(0.5f, fill = false), C.Muted)
     }
 }

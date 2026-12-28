@@ -42,7 +42,6 @@ import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -54,7 +53,7 @@ import kotlin.random.Random
  * Tapping swings the cover open around its spine, then [onOpened] runs. [closing] plays it backwards first.
  */
 @Composable
-fun CoverScreen(year: Int, owner: String, coverColor: Int, bandColor: Int, closing: Boolean, onOpened: () -> Unit) {
+fun CoverScreen(year: Int, title: String, hand: HandFont, owner: String, coverColor: Int, bandColor: Int, closing: Boolean, onOpened: () -> Unit) {
     val angle = remember { Animatable(if (closing) -115f else 0f) }
     val scope = rememberCoroutineScope()
     var opening by remember { mutableStateOf(false) }
@@ -94,12 +93,12 @@ fun CoverScreen(year: Int, owner: String, coverColor: Int, bandColor: Int, closi
                     Modifier.align(Alignment.BottomStart).padding(bottom = h * 0.16f).fillMaxWidth(0.9f)
                         .background(Color(0xFFF7F6F2)).padding(horizontal = w * 0.07f, vertical = h * 0.035f)
                 ) {
-                    Text("KALENDÁR", fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = (minOf(w.value, h.value * 0.66f) * 0.042f).sp, color = Color(0xFF6E6A63), letterSpacing = 3.sp)
+                    Text(title.uppercase(), fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = (minOf(w.value, h.value * 0.66f) * 0.042f).sp, color = Color(0xFF6E6A63), letterSpacing = 3.sp)
                     Text("$year", fontFamily = Serif, fontWeight = FontWeight.SemiBold, fontSize = (minOf(w.value, h.value * 0.66f) * 0.17f).sp, color = Color(0xFF151515), letterSpacing = (-0.5).sp)
                     Spacer(Modifier.height(h * 0.012f))
                     Box(Modifier.fillMaxWidth(0.85f)) {
                         Text(
-                            owner.ifBlank { " " }, fontFamily = HANDS[0].family, fontSize = (minOf(w.value, h.value * 0.66f) * 0.06f).sp,
+                            owner.ifBlank { " " }, fontFamily = hand.family, fontSize = (minOf(w.value, h.value * 0.66f) * 0.06f).sp,
                             color = Color(0xFF2A2A2A), modifier = Modifier.padding(bottom = 2.dp),
                         )
                         Canvas(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(2.dp)) {
@@ -109,7 +108,7 @@ fun CoverScreen(year: Int, owner: String, coverColor: Int, bandColor: Int, closi
                     }
                 }
                 Text(
-                    "Ťukni a otvor", fontSize = 12.sp, color = Color.White.copy(alpha = 0.35f), fontFamily = FontFamily.Serif,
+                    "Ťukni a otvor", fontSize = 12.sp, color = Color.White.copy(alpha = 0.35f), fontFamily = Serif,
                     modifier = Modifier.align(Alignment.BottomCenter).windowInsetsPadding(WindowInsets.navigationBars).padding(bottom = 16.dp),
                 )
             }

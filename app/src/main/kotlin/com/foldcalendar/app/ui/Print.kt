@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -34,6 +35,7 @@ import com.foldcalendar.app.data.CalendarStore
 import com.foldcalendar.app.data.PageStore
 import com.foldcalendar.app.data.Prefs
 import com.foldcalendar.app.model.Ev
+import com.foldcalendar.app.model.Holidays
 import java.time.LocalDate
 import java.time.LocalDateTime
 import kotlin.math.PI
@@ -49,7 +51,11 @@ class Book(
 ) {
     val today: LocalDate = now.toLocalDate()
     fun on(d: LocalDate): List<Ev> = events.days[d].orEmpty()
-    fun ink(e: Ev): Color = if (prefs.colored) C.ink(e.color) else C.Hand
+    private val millis = now.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+    private fun past(e: Ev) = if (e.allDay) e.lastDay < today else e.end < millis
+    fun ink(e: Ev): Color = (if (prefs.colored) C.ink(e.color) else C.Hand).let { if (prefs.faded && past(e)) it.copy(alpha = 0.45f) else it }
+    fun holiday(d: LocalDate) = if (prefs.holidays) Holidays.of(d) else null
+    fun red(d: LocalDate) = d.dayOfWeek == java.time.DayOfWeek.SUNDAY || holiday(d)?.off == true
 }
 
 /** A hundredth of the page width in dp: all print is measured in it, so pages look the same on both displays. */
@@ -60,12 +66,14 @@ fun u(n: Float): Dp = (LocalU.current * n).dp
 
 @Composable
 fun T(
-    text: String, size: Float, modifier: Modifier = Modifier, color: Color = C.Ink, font: FontFamily = Sans, weight: FontWeight = FontWeight.Medium,
+    text: String, size: Float, modifier: Modifier = Modifier, color: Color = C.Ink, font: FontFamily? = null, weight: FontWeight = FontWeight.Medium,
     spacing: TextUnit = 0.sp, align: TextAlign? = null, lines: Int = 1, line: Float = 1.2f, ellipsis: Boolean = true,
+    /** Labels and headings each have their own type; writing comes in its final size. */
+    scale: Float = if (font == null) F.label.label else F.head.head,
 ) = Text(
-    text, modifier, color = color, fontSize = (LocalU.current * size).sp, fontFamily = font, fontWeight = weight, letterSpacing = spacing, textAlign = align,
+    text, modifier, color = color, fontSize = (LocalU.current * size * scale).sp, fontFamily = font ?: Sans, fontWeight = weight, letterSpacing = spacing, textAlign = align,
     maxLines = lines, softWrap = lines > 1, overflow = if (ellipsis) TextOverflow.Ellipsis else TextOverflow.Clip, lineHeight = (LocalU.current * size * line).sp,
-    style = TextStyle(lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)),
+    style = TextStyle(fontFeatureSettings = FIGURES, lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.None)),
 )
 
 /** Small spaced capitals used for all labels. */
@@ -75,7 +83,7 @@ fun Caps(text: String, size: Float = 3.1f, modifier: Modifier = Modifier, color:
 
 @Composable
 fun HandText(text: String, size: Float, b: Book, modifier: Modifier = Modifier, color: Color = C.Hand, lines: Int = 1, line: Float = 1.15f, ellipsis: Boolean = true) =
-    T(text, size * b.hand.scale, modifier, color, b.hand.family, FontWeight.Normal, lines = lines, line = line / b.hand.scale, ellipsis = ellipsis)
+    T(text, size * b.hand.scale, modifier, color, b.hand.family, FontWeight.Normal, lines = lines, line = line / b.hand.scale, ellipsis = ellipsis, scale = 1f)
 
 @Composable
 fun Rule(modifier: Modifier = Modifier, color: Color = C.Line, thick: Dp = 1.dp) = Box(modifier.fillMaxWidth().height(thick).background(color))
@@ -96,14 +104,31 @@ fun DrawScope.penCircle(c: Offset, rx: Float, ry: Float, color: Color, width: Fl
 fun Modifier.circled(on: Boolean, grow: Float = 0.62f): Modifier = if (!on) this else drawBehind {
     // Sized by the figures themselves: a tight oval that never leaves the page.
     val r = maxOf(size.width, size.height * 0.62f) * grow
-    penCircle(center, r, minOf(r, size.height * 0.47f), C.Red, 1.7.dp.toPx())
+    markToday(center, r, minOf(r, size.height * 0.47f), 1.7.dp.toPx())
+}
+
+fun DrawScope.markToday(c: Offset, rx: Float, ry: Float, width: Float) = when (C.mark) {
+    1 -> drawOval(C.Red.copy(alpha = 0.22f), Offset(c.x - rx, c.y - ry), Size(rx * 2, ry * 2))
+    2 -> drawLine(C.Red, Offset(c.x - rx * 0.8f, c.y + ry * 0.88f), Offset(c.x + rx * 0.8f, c.y + ry * 0.82f), width * 2f, StrokeCap.Round)
+    else -> penCircle(c, rx, ry, C.Red, width)
+}
+
+/** One row of the chosen paper ending at [y]. */
+fun DrawScope.paperRow(y: Float, step: Float) {
+    if (C.rule == 0 || C.rule == 2) drawLine(C.Line, Offset(0f, y), Offset(size.width, y), 1f)
+    val gap = step / 2
+    if (C.rule == 1) { var x = gap / 2; while (x < size.width) { drawCircle(C.Muted.copy(alpha = 0.55f), 0.9.dp.toPx(), Offset(x, y)); x += gap } }
+    if (C.rule == 2) {
+        drawLine(C.Line, Offset(0f, y - gap), Offset(size.width, y - gap), 1f)
+        var x = 0f; while (x < size.width) { drawLine(C.Line, Offset(x, y - step), Offset(x, y), 1f); x += gap }
+    }
 }
 
 /** Ruled lines of a notes area. */
 fun Modifier.ruled(step: Dp): Modifier = drawBehind {
     val s = step.toPx()
     var y = s
-    while (y <= size.height + 0.5f) { drawLine(C.Line, Offset(0f, y), Offset(size.width, y), 1f); y += s }
+    while (y <= size.height + 0.5f) { paperRow(y, s); y += s }
 }
 
 @Composable

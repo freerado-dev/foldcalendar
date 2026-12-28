@@ -14,8 +14,8 @@ android {
         applicationId = "com.foldcalendar.app"
         minSdk = 29
         targetSdk = 36
-        versionCode = build
-        versionName = "0.1.$build"
+        versionCode = 100 + build
+        versionName = "0.2.$build"
     }
     signingConfigs {
         getByName("debug") {

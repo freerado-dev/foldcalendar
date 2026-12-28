@@ -131,8 +131,8 @@ class CalendarStore(private val ctx: Context, private val prefs: Prefs, private 
 
     /** Holidays and name days are printed on the page already, so the same entry from another calendar is left out. */
     private fun printed(e: Ev, owner: String): Boolean {
-        if (e.firstDay != e.lastDay) return false
-        val h = Holidays.of(e.firstDay)
+        if (e.firstDay != e.lastDay || !prefs.noDoubles) return false
+        val h = if (prefs.holidays) Holidays.of(e.firstDay) else null
         if (h != null && (owner.contains("#holiday") || h.name.equals(e.title.trim(), true))) return true
         return prefs.nameDays && nameDay(e.firstDay).split(", ").any { it.equals(e.title.trim(), true) }
     }
@@ -140,7 +140,7 @@ class CalendarStore(private val ctx: Context, private val prefs: Prefs, private 
     /** Calendar for new events: the one used last, else the main one. */
     fun defaultCalendar(): Long {
         val w = calendars.filter { it.writable }
-        return (w.firstOrNull { it.id == prefs.lastCalendar } ?: w.firstOrNull { it.primary } ?: w.firstOrNull())?.id ?: -1
+        return (w.firstOrNull { it.id == prefs.newCalendar } ?: w.firstOrNull { it.id == prefs.lastCalendar } ?: w.firstOrNull { it.primary } ?: w.firstOrNull())?.id ?: -1
     }
 
     suspend fun reminderOf(e: Ev): Int? = withContext(Dispatchers.IO) {
