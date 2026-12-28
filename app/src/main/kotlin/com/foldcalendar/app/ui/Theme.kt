@@ -91,13 +91,13 @@ val PRINTS = listOf(
     PrintFont("robotoslab", "Roboto Slab", family(R.font.robotoslab_r, R.font.robotoslab_b), 1.04f, 0.78f),
     PrintFont("oswald", "Oswald", family(R.font.oswald_r, R.font.oswald_b), 1.10f, 0.98f),
     PrintFont("nunito", "Nunito", family(R.font.nunito_r, R.font.nunito_b), 1.05f, 0.82f),
-    PrintFont("montserrat", "Montserrat", family(R.font.montserrat_r, R.font.montserrat_b), 0.91f, 0.76f),
+    PrintFont("montserrat", "Montserrat", family(R.font.montserrat_r, R.font.montserrat_b), 0.91f, 0.81f),
     PrintFont("quicksand", "Quicksand", family(R.font.quicksand_r, R.font.quicksand_b), 1.00f, 0.79f),
     PrintFont("dmsans", "DM Sans", family(R.font.dmsans_r, R.font.dmsans_b), 1.00f, 0.79f),
     PrintFont("josefin", "Josefin Sans", family(R.font.josefin_r, R.font.josefin_b), 1.06f, 0.83f),
-    PrintFont("comfortaa", "Comfortaa", family(R.font.comfortaa_r, R.font.comfortaa_b), 0.90f, 0.76f),
-    PrintFont("courier", "Courier Prime", family(R.font.courier_r, R.font.courier_b), 0.94f, 0.76f),
-    PrintFont("jetbrains", "JetBrains Mono", family(R.font.jetbrains_r, R.font.jetbrains_b), 0.94f, 0.76f),
+    PrintFont("comfortaa", "Comfortaa", family(R.font.comfortaa_r, R.font.comfortaa_b), 0.90f, 0.81f),
+    PrintFont("courier", "Courier Prime", family(R.font.courier_r, R.font.courier_b), 0.94f, 0.81f),
+    PrintFont("jetbrains", "JetBrains Mono", family(R.font.jetbrains_r, R.font.jetbrains_b), 0.94f, 0.81f),
     PrintFont("system", "Písmo telefónu", FontFamily.SansSerif, 0.98f, 0.80f),
 )
 

@@ -124,5 +124,19 @@ def other():
     sh("shell settings put system font_scale 1.3"); time.sleep(2); size(1080, 1728, 420); shot("phone-bigfont"); tap("Týždeň"); shot("phone-bigfont-week"); sh("shell settings put system font_scale 1.0")
     log.write(sh(f"shell am start -W -a android.intent.action.VIEW -d content://com.android.calendar/time/{int(now.timestamp() * 1000) + 40 * 86400000} {APP}")); time.sleep(2); shot("jump")
     size(1728, 1080, 420); shot("cover-landscape")
-for f in (first, phone, styles, wide, night, other): step(f)
+def find(what):
+    for _ in range(7):
+        if any(t == what for t, _ in nodes()): return tap(what)
+        swipe(540, 1450, 540, 950, 500)
+    log.write("MISSING " + what + "\n"); return False
+def options():
+    for n, (m, r) in enumerate((("Vyfarbený", "Bodky"), ("Podčiarknutý", "Štvorčeky"), ("Krúžok perom", "Čistý"))):
+        tap("Nastavenia"); tap("Vzhľad"); find(m); find(r); shot("opt-look-" + str(n)); tap("Späť na nastavenia"); tap("Zavrieť nastavenia"); tap("Deň"); shot("opt-day-" + str(n)); tap("Mesiac"); shot("opt-month-" + str(n))
+    tap("Nastavenia"); tap("Čo je vytlačené"); [tap(x) for x in ("Meniny", "Slovenské sviatky", "Číslo týždňa", "Podfarbený víkend v mesiaci", "Východ a západ slnka, mesiac")]; find("5:00"); find("22:00"); shot("opt-print")
+    tap("Späť na nastavenia"); tap("Udalosti"); find("2 h"); find("Bez pripomienky"); find("Prejdené udalosti vyblednú"); find("Vo farbe kalendára"); shot("opt-events")
+    tap("Späť na nastavenia"); tap("Ovládanie"); tap("List sa ohýba ako papier"); tap("Bočné chlopne s mesiacmi"); tap("Späť na nastavenia"); tap("Kalendáre"); tap("Praca"); shot("opt-cal"); tap("Späť na nastavenia"); tap("Písmo"); tap("Písací stroj"); tap("Späť na nastavenia"); tap("Zavrieť nastavenia"); views("opt-all")
+    tap("Deň"); swipe(900, 900, 300, 900, 200); time.sleep(1); shot("opt-swiped"); tap("Pridať udalosť"); back(); shot("opt-new")
+import sys
+runs = [f for f in (first, phone, styles, options, wide, night, other) if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]]
+for f in runs: step(f)
 open("shots/crash.txt", "w").write(sh("logcat -d -b crash")[-20000:]); open("shots/app.txt", "w").write(sh("logcat -d -s FoldCalendar")[-8000:])
