@@ -165,10 +165,11 @@ def options():
     tap("Späť na nastavenia"); tap("Ovládanie"); tap("List sa ohýba ako papier"); tap("Bočné chlopne s mesiacmi"); tap("Späť na nastavenia"); tap("Kalendáre"); tap("Praca"); shot("opt-cal"); tap("Späť na nastavenia"); tap("Písmo"); tap("Písací stroj"); tap("Späť na nastavenia"); tap("Zavrieť nastavenia"); views("opt-all")
     tap("Deň"); swipe(900, 900, 300, 900, 200); time.sleep(1); shot("opt-swiped"); tap("Pridať udalosť"); back(); shot("opt-new")
 def styl():
-    size(2448, 1848, 420); sh(f"shell am force-stop {APP}"); start(); xy(1200, 900); time.sleep(3); tap("Týždeň"); shot("s1-week")
+    # The display of the Z Fold 8 in two thirds; the emulator cuts anything wider than 1920.
+    size(1632, 1232, 280); sh(f"shell am force-stop {APP}"); start(); xy(800, 600); time.sleep(3); tap("Týždeň"); shot("s1-week")
     names = ("Pôvodný tieň", "Jemný ohyb", "Dva listy", "Krúžková väzba", "Červená niť")
     def turn(name):
-        f = subprocess.Popen(["adb", "shell", "input swipe 2200 1000 700 1000 7000"]); time.sleep(3); subprocess.run(f"adb exec-out screencap -p > shots/{name}-a.png", shell=True); time.sleep(1.2); subprocess.run(f"adb exec-out screencap -p > shots/{name}-b.png", shell=True); f.wait(); time.sleep(1.5); shot(name + "-done")
+        f = subprocess.Popen(["adb", "shell", "input swipe 1480 700 450 700 7000"]); time.sleep(3); subprocess.run(f"adb exec-out screencap -p > shots/{name}-a.png", shell=True); time.sleep(1.2); subprocess.run(f"adb exec-out screencap -p > shots/{name}-b.png", shell=True); f.wait(); time.sleep(1.5); shot(name + "-done")
     for st in (1, 2):
         for i, n in enumerate(names):
             tap("Nastavenia"); tap("Vzhľad"); tap(f"Štýl {st}"); tap(n)
@@ -176,14 +177,14 @@ def styl():
             tap("Zavrieť nastavenia"); time.sleep(1); shot(f"s{st}-{i}"); turn(f"s{st}-{i}-leaf")
             tap("Dnes") if st == 2 else tap("Dnes *")
     tap("Nastavenia"); tap("Dva listy"); tap("Zavrieť nastavenia")
-    views("s2"); tap("Mesiac"); xy(700, 900); shot("s2-month-pick"); tap("Týždeň"); tap("Marec"); time.sleep(1); shot("s2-march"); tap("Ďalšia strana"); time.sleep(1.5); shot("s2-next"); tap("Dnes"); time.sleep(1.5)
-    tap("Písať perom"); path([(700, 1200), (900, 1100), (1100, 1200)]); shot("s2-pen"); tap("Späť"); tap("Hotovo"); tap("Pridať udalosť"); shot("s2-new"); back(); back(); tap("Hľadať"); shot("s2-search"); back(); back()
+    views("s2"); tap("Mesiac"); xy(470, 600); shot("s2-month-pick"); tap("Týždeň"); tap("Marec"); time.sleep(1); shot("s2-march"); tap("Ďalšia strana"); time.sleep(1.5); shot("s2-next"); tap("Dnes"); time.sleep(1.5)
+    tap("Písať perom"); path([(470, 800), (600, 730), (730, 800)]); shot("s2-pen"); tap("Späť"); tap("Hotovo"); tap("Pridať udalosť"); shot("s2-new"); back(); back(); tap("Hľadať"); shot("s2-search"); back(); back()
     sh("shell cmd uimode night yes"); time.sleep(2); shot("s2-night"); sh("shell cmd uimode night no"); time.sleep(1)
-    size(1848, 2448, 420)
+    size(1232, 1632, 280)
     for r in (0, 1): sh(f"shell settings put system user_rotation {r}"); time.sleep(3); views(f"s2-tall{r}")
     sh("shell settings put system user_rotation 0"); time.sleep(2)
-    size(1248, 1972, 420); views("s2-cover"); size(1972, 1248, 420); shot("s2-cover-wide"); size(2448, 1848, 420); sh("shell settings put system font_scale 1.3"); time.sleep(2); tap("Týždeň"); shot("s2-bigfont"); sh("shell settings put system font_scale 1.0")
-    size(2448, 1848, 540); time.sleep(1); shot("s2-zoomed")
+    size(832, 1314, 280); views("s2-cover"); size(1314, 832, 280); shot("s2-cover-wide"); size(1632, 1232, 280); sh("shell settings put system font_scale 1.3"); time.sleep(2); tap("Týždeň"); shot("s2-bigfont"); sh("shell settings put system font_scale 1.0")
+    size(1632, 1232, 360); time.sleep(1); shot("s2-zoomed")
 import sys
 runs = [f for f in (first, phone, styles, options, head, full, wide, night, other, styl) if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]]
 for f in runs: step(f)
