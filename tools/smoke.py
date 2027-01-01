@@ -168,7 +168,7 @@ def styl():
     size(2448, 1848, 420); sh(f"shell am force-stop {APP}"); start(); xy(1200, 900); time.sleep(3); tap("Týždeň"); shot("s1-week")
     names = ("Pôvodný tieň", "Jemný ohyb", "Dva listy", "Krúžková väzba", "Červená niť")
     def turn(name):
-        sh('shell "input motionevent DOWN 1900 900; ' + "".join(f"input motionevent MOVE {x} 900; " for x in range(1840, 1100, -60)) + '"'); shot(name); sh("shell input motionevent UP 1120 900"); time.sleep(2)
+        f = subprocess.Popen(["adb", "shell", "input swipe 2200 1000 700 1000 7000"]); time.sleep(3); subprocess.run(f"adb exec-out screencap -p > shots/{name}-a.png", shell=True); time.sleep(1.2); subprocess.run(f"adb exec-out screencap -p > shots/{name}-b.png", shell=True); f.wait(); time.sleep(1.5); shot(name + "-done")
     for st in (1, 2):
         for i, n in enumerate(names):
             tap("Nastavenia"); tap("Vzhľad"); tap(f"Štýl {st}"); tap(n)
@@ -179,7 +179,10 @@ def styl():
     views("s2"); tap("Mesiac"); xy(700, 900); shot("s2-month-pick"); tap("Týždeň"); tap("Marec"); time.sleep(1); shot("s2-march"); tap("Ďalšia strana"); time.sleep(1.5); shot("s2-next"); tap("Dnes"); time.sleep(1.5)
     tap("Písať perom"); path([(700, 1200), (900, 1100), (1100, 1200)]); shot("s2-pen"); tap("Späť"); tap("Hotovo"); tap("Pridať udalosť"); shot("s2-new"); back(); back(); tap("Hľadať"); shot("s2-search"); back(); back()
     sh("shell cmd uimode night yes"); time.sleep(2); shot("s2-night"); sh("shell cmd uimode night no"); time.sleep(1)
-    size(1848, 2448, 420); views("s2-tall"); size(1248, 1972, 420); views("s2-cover"); size(1972, 1248, 420); shot("s2-cover-wide"); size(2448, 1848, 420); sh("shell settings put system font_scale 1.3"); time.sleep(2); tap("Týždeň"); shot("s2-bigfont"); sh("shell settings put system font_scale 1.0")
+    size(1848, 2448, 420)
+    for r in (0, 1): sh(f"shell settings put system user_rotation {r}"); time.sleep(3); views(f"s2-tall{r}")
+    sh("shell settings put system user_rotation 0"); time.sleep(2)
+    size(1248, 1972, 420); views("s2-cover"); size(1972, 1248, 420); shot("s2-cover-wide"); size(2448, 1848, 420); sh("shell settings put system font_scale 1.3"); time.sleep(2); tap("Týždeň"); shot("s2-bigfont"); sh("shell settings put system font_scale 1.0")
     size(2448, 1848, 540); time.sleep(1); shot("s2-zoomed")
 import sys
 runs = [f for f in (first, phone, styles, options, head, full, wide, night, other, styl) if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]]

@@ -107,7 +107,8 @@ private fun Modifier.twoFingers(scroll: ScrollState, on: Boolean) = if (!on) thi
 /** The page fades at the edge behind which it goes on, and a thin bar shows where it is. */
 private fun Modifier.moreBelow(scroll: ScrollState) = drawWithContent {
     drawContent()
-    if (scroll.maxValue <= 0 || scroll.maxValue == Int.MAX_VALUE) return@drawWithContent
+    // A pixel or two come from rounding, not from a page that goes on.
+    if (scroll.maxValue <= 3 || scroll.maxValue == Int.MAX_VALUE) return@drawWithContent
     val h = 22.dp.toPx()
     if (scroll.canScrollForward) drawRect(Brush.verticalGradient(listOf(C.Page.copy(alpha = 0f), C.Page), size.height - h, size.height), Offset(0f, size.height - h), Size(size.width, h))
     if (scroll.canScrollBackward) drawRect(Brush.verticalGradient(listOf(C.Page, C.Page.copy(alpha = 0f)), 0f, h), Offset.Zero, Size(size.width, h))
