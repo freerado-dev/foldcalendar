@@ -138,8 +138,11 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(C.Desk).windowInsetsPadding(WindowInsets.safeDrawing)) {
+        val fold = foldOf(prefs)
         val spread = maxWidth >= 600.dp && maxHeight >= 440.dp && maxWidth > maxHeight * 1.05f
         val wide = maxWidth >= 600.dp
+        /** Everything stands beside the book; small displays keep the bars above and below. */
+        val rail = fold.floating && wide && maxHeight >= 480.dp
         val stepOf = { v: View -> if (spread) 2 else Pages.step(v) }
         val step = stepOf(view)
         val target = if (step == 2) page - page % 2 else page
@@ -163,9 +166,14 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
             onEvent = { event = it }, onNew = ::new, onNote = { k, t -> note = k to t },
         )
 
+        fun add() {
+            val d = if (view == View.MONTH && spread) chosen(target) else if ((target until target + step).any { Pages.contains(view, it, anchor) }) anchor else Pages.first(view, target)
+            new(d.atTime(suggest(d, b)), false)
+        }
+
         Column(Modifier.fillMaxSize()) {
             // Top bar
-            Row(Modifier.fillMaxWidth().height(if (wide) 56.dp else 50.dp).padding(horizontal = if (wide) 18.dp else 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            if (!rail) Row(Modifier.fillMaxWidth().height(if (wide) 56.dp else 50.dp).padding(horizontal = if (wide) 18.dp else 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
                 val inSight = (target until target + step).any { Pages.contains(view, it, today) } && (view != View.MONTH || !spread || chosen(target) == today)
                 Text(
                     "Dnes ${today.dayOfMonth}. ${today.monthValue}.", fontFamily = Serif, fontWeight = FontWeight.SemiBold, fontSize = (17 * F.head.head).sp, color = if (inSight) C.Muted else C.Red, maxLines = 1,
@@ -186,8 +194,9 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
                 val jumpTo = { m: Int -> show(if (view == View.YEAR) View.MONTH else view, LocalDate.of(year, m, 1).let { if (it.year == today.year && it.month == today.month) today else it }) }
                 // The year table has no month of its own, so it points to the present one.
                 val current = at?.monthValue ?: today.monthValue.takeIf { year == today.year }
-                if (prefs.tabs) Tabs(current, if (spread) 7.dp else 0.dp, Modifier.width(if (wide) 50.dp else 30.dp).fillMaxHeight(), jumpTo) else Spacer(Modifier.width(12.dp))
-                Box(Modifier.weight(1f).fillMaxHeight().stack(spread)) {
+                if (prefs.tabs && fold.floating) Circles(current, Modifier.width(if (wide) SIDE else 34.dp).fillMaxHeight(), jumpTo)
+                else if (prefs.tabs) Tabs(current, if (spread) 7.dp else 0.dp, Modifier.width(if (wide) 50.dp else 30.dp).fillMaxHeight(), jumpTo) else Spacer(Modifier.width(12.dp))
+                Box(Modifier.weight(1f).fillMaxHeight().stack(spread, fold)) {
                     AnimatedContent(view, transitionSpec = { (fadeIn(tween(240)) + scaleIn(tween(240), 0.965f)) togetherWith fadeOut(tween(140)) }, label = "view") { v ->
                         val turner = remember { PageTurner() }
                         val turn = rememberUpdatedState { d: Int -> go(d) }
@@ -197,12 +206,12 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
                         Box(Modifier.fillMaxSize().then(if (pen.on || !prefs.swipe) Modifier else Modifier.turns(turner, prefs.curl, { limits.value }, { turn.value(it) }))) {
                             CurlFlipper(
                                 target = target2, spread = spread, single = Pages.step(v), animate = prefs.curl, paperColor = { C.Page }, turner = turner,
-                                onDragTurn = { landed(it) }, onDragBack = {},
+                                onDragTurn = { landed(it) }, onDragBack = {}, fold = fold,
                             ) { i, interactive, m ->
-                                Sheet(spread, i % 2 == 1, m) {
+                                Sheet(spread, i % 2 == 1, m, fold, if (rail && spread && i % 2 == 1) ({ NavPill(target > 0, { show(view, today) }, ::go) }) else null) {
                                     var key = pages.key(v, i)
                                     // Room for the fold.
-                                    val inner = if (spread) 9.dp else 0.dp
+                                    val inner = if (spread) fold.room else 0.dp
                                     val left = if (i % 2 == 1) inner else 0.dp; val right = inner - left
                                     // Day pages scroll and carry their ink along, so they take care of both themselves.
                                     val day = v == View.DAY || (v == View.MONTH && spread && i % 2 == 1)
@@ -221,11 +230,14 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
                         }
                     }
                 }
-                Spacer(Modifier.width(12.dp))
+                if (rail) Rail(
+                    view, pen, pages, arrows = !spread || pen.on, today = !spread, back = target > 0, modifier = Modifier.width(SIDE).fillMaxHeight(),
+                    onSearch = { search = true }, onSettings = onSettings, onView = { show(it, anchor) }, onToday = { show(view, today) }, onTurn = ::go, onNew = ::add,
+                ) else Spacer(Modifier.width(12.dp))
             }
 
             // Bottom bar
-            Box(Modifier.fillMaxWidth().height(if (wide) 72.dp else 68.dp), contentAlignment = Alignment.Center) {
+            if (rail) Spacer(Modifier.height(9.dp)) else Box(Modifier.fillMaxWidth().height(if (wide) 72.dp else 68.dp), contentAlignment = Alignment.Center) {
                 if (pen.on) PenTray(pen, pages)
                 else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Row(Modifier.clip(CircleShape).background(C.Soft).border(1.dp, C.Line, CircleShape).padding(4.dp)) {
@@ -238,10 +250,7 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
                             ) { Text(v.label, fontFamily = Sans, fontWeight = FontWeight.SemiBold, fontSize = (17 * F.label.label).sp, color = if (on) C.Print else C.Muted, maxLines = 1) }
                         }
                     }
-                    Box(Modifier.size(50.dp).clip(CircleShape).background(C.Print).clickable {
-                        val d = if (view == View.MONTH && spread) chosen(target) else if ((target until target + step).any { Pages.contains(view, it, anchor) }) anchor else Pages.first(view, target)
-                        new(d.atTime(suggest(d, b)), false)
-                    }, contentAlignment = Alignment.Center) { Icon(Icons.Default.Add, "Pridať udalosť", tint = C.OnPrint, modifier = Modifier.size(26.dp)) }
+                    Box(Modifier.size(50.dp).clip(CircleShape).background(C.Print).clickable { add() }, contentAlignment = Alignment.Center) { Icon(Icons.Default.Add, "Pridať udalosť", tint = C.OnPrint, modifier = Modifier.size(26.dp)) }
                 }
             }
         }
@@ -268,17 +277,26 @@ fun BookScreen(prefs: Prefs, events: CalendarStore, pages: PageStore, jump: Loca
 
 /** One sheet of paper; print is measured in hundredths of its width and ignores the phone's font size. */
 @Composable
-private fun Sheet(spread: Boolean, right: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
-    val r = 7.dp
-    val shape = if (!spread) RoundedCornerShape(r) else if (right) RoundedCornerShape(topEnd = r, bottomEnd = r) else RoundedCornerShape(topStart = r, bottomStart = r)
-    BoxWithConstraints(modifier.fillMaxSize().clip(shape).background(C.Page)) {
+private fun Sheet(spread: Boolean, right: Boolean, modifier: Modifier, fold: Fold, nav: (@Composable () -> Unit)?, content: @Composable () -> Unit) {
+    val shape = leafShape(fold, spread, right)
+    val gap = if (spread) fold.gap else 0.dp
+    val line = edge(fold)
+    // The line lies over the print, so that coloured fields don't cover it.
+    BoxWithConstraints(modifier.fillMaxSize().padding(start = if (right) gap else 0.dp, end = if (right) 0.dp else gap).then(if (line == null) Modifier else Modifier.border(line, shape)).clip(shape).background(C.Page)) {
         val u = minOf(maxWidth.value, maxHeight.value * 0.78f) / 100f
-        CompositionLocalProvider(LocalU provides u, LocalDensity provides Density(LocalDensity.current.density, 1f), content = content)
+        CompositionLocalProvider(LocalU provides u, LocalNav provides nav, LocalDensity provides Density(LocalDensity.current.density, 1f), content = content)
     }
 }
 
 /** Edges of the pages lying underneath. */
-private fun Modifier.stack(spread: Boolean) = drawBehind {
+private fun Modifier.stack(spread: Boolean, fold: Fold) = if (fold.floating) this else drawBehind {
+    if (spread && fold.split) {
+        // Each leaf has its own pile.
+        val g = fold.gap.toPx(); val r = CornerRadius(7.dp.toPx()); val w = size.width / 2 - g
+        for (i in 3 downTo 1) { val o = i * 2.dp.toPx(); val y = i * 0.7.dp.toPx(); val s = Size(w + o, size.height)
+            for (x in listOf(-o, size.width / 2 + g)) { drawRoundRect(C.Page, Offset(x, y), s, r); drawRoundRect(C.Line, Offset(x, y), s, r, style = Stroke(1f)) } }
+        return@drawBehind
+    }
     for (i in 3 downTo 1) {
         val o = i * 2.dp.toPx(); val r = CornerRadius(7.dp.toPx())
         val x = if (spread) -o else 0f
@@ -305,6 +323,30 @@ private fun Tabs(current: Int?, reach: Dp, modifier: Modifier, onPick: (Int) -> 
                 SHORT[m - 1], fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = with(LocalDensity.current) { (if (big) 14.5.dp else 11.dp).toSp() * F.label.label },
                 color = if (!on) C.Muted else if (C.p.dark) C.Page else Color.White, maxLines = 1, softWrap = false,
             )
+        }
+    }
+}
+
+/** Width of the columns beside the book. */
+private val SIDE = 51.dp
+
+/** Months in circles that keep off the paper. The space between them answers too. */
+@Composable
+private fun Circles(current: Int?, modifier: Modifier, onPick: (Int) -> Unit) = BoxWithConstraints(modifier.padding(vertical = 4.dp)) {
+    val d = minOf(40.dp, maxWidth - 6.dp, maxHeight / 12 - 2.dp)
+    val way = (maxHeight - d) / 11
+    for (m in 1..12) {
+        val on = m == current
+        Box(
+            Modifier.offset(y = way * (m - 1) - (way - d) / 2).size(maxWidth, way).tap(MONTHS[m - 1]) { onPick(m) }.semantics { contentDescription = MONTHS[m - 1]; selected = on },
+            contentAlignment = Alignment.Center,
+        ) {
+            Box(Modifier.size(d).clip(CircleShape).background(if (on) C.Red else C.Soft).border(1.dp, if (on) C.Red else C.Line, CircleShape), contentAlignment = Alignment.Center) {
+                Text(
+                    SHORT[m - 1], fontFamily = Sans, fontWeight = FontWeight.Bold, fontSize = with(LocalDensity.current) { (d * 0.35f).toSp() * F.label.label },
+                    color = if (!on) C.Muted else if (C.p.dark) C.Page else Color.White, maxLines = 1, softWrap = false,
+                )
+            }
         }
     }
 }

@@ -118,6 +118,8 @@ private fun Modifier.moreBelow(scroll: ScrollState) = drawWithContent {
 @Composable
 private fun DayHeader(d: LocalDate, b: Book, onHead: (() -> Unit)?) {
     val red = b.red(d)
+    val nav = LocalNav.current
+    Box {
     Row(if (onHead != null) Modifier.tap("Otvoriť deň", onHead) else Modifier, verticalAlignment = Alignment.CenterVertically) {
         T(
             "${d.dayOfMonth}", 18f, Modifier.padding(horizontal = u(1.5f)).circled(d == b.today, 0.55f).padding(horizontal = u(1f)), if (red) C.Red else C.Ink, Serif, FontWeight.SemiBold,
@@ -125,11 +127,16 @@ private fun DayHeader(d: LocalDate, b: Book, onHead: (() -> Unit)?) {
         )
         Spacer(Modifier.width(u(5f)))
         Column(Modifier.weight(1f)) {
-            T(d.weekday(), 6f, color = if (red) C.Red else C.Ink, font = Serif, weight = FontWeight.SemiBold)
-            Caps("${d.monthName()} ${d.year}", 3f)
+            // The arrows stand beside the first two lines.
+            Column(Modifier.padding(end = if (nav != null) NAV_WIDTH + 4.dp else 0.dp)) {
+                T(d.weekday(), 6f, color = if (red) C.Red else C.Ink, font = Serif, weight = FontWeight.SemiBold)
+                Caps("${d.monthName()} ${d.year}", 3f)
+            }
             if (b.prefs.sky) Almanac(d, b)
             if (b.prefs.nameDays) nameDay(d).let { if (it.isNotEmpty()) T(it, 3.6f, color = C.Print, weight = FontWeight.SemiBold) }
         }
+    }
+    if (nav != null) Box(Modifier.align(Alignment.TopEnd).padding(top = u(0.8f))) { nav() }
     }
     (b.holiday(d)?.let { it.name to it.off } ?: Holidays.remark(d)?.let { it to false })?.let { (name, off) -> T(name, 3.4f, Modifier.padding(top = u(0.3f)), if (off) C.Red else C.Muted, weight = FontWeight.SemiBold) }
     Spacer(Modifier.height(u(1f)))

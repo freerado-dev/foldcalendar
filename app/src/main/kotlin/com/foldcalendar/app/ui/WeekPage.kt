@@ -15,13 +15,16 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -29,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import com.foldcalendar.app.model.Ev
 import com.foldcalendar.app.model.MONTHS
 import com.foldcalendar.app.model.WEEKDAYS_SHORT
+import com.foldcalendar.app.model.clock
 import com.foldcalendar.app.model.columns
 import com.foldcalendar.app.model.nameDay
 import com.foldcalendar.app.model.weekNumber
@@ -45,7 +49,10 @@ fun WeekPage(monday: LocalDate, right: Boolean, b: Book) {
     val to = maxOf(b.prefs.dayTo, timed.maxOfOrNull { (it.second + 59) / 60 } ?: 0).coerceIn(from + 1, 24)
     Column(Modifier.fillMaxSize().padding(horizontal = u(4f)).padding(top = u(4f), bottom = u(3f))) {
         val sunday = week[6]
-        Row(Modifier.fillMaxWidth().height(u(9f)), verticalAlignment = Alignment.Bottom) {
+        val nav = LocalNav.current
+        if (right && nav != null) Row(Modifier.fillMaxWidth().height(u(9f)), verticalAlignment = Alignment.CenterVertically) {
+            Caps(if (b.prefs.weekNumbers) "${monday.weekNumber()}. týždeň" else "${sunday.year}", 3.4f, color = C.Print); Spacer(Modifier.weight(1f)); nav()
+        } else Row(Modifier.fillMaxWidth().height(u(9f)), verticalAlignment = Alignment.Bottom) {
             if (!right) T("${monday.dayOfMonth}. ${monday.monthValue}. – ${sunday.dayOfMonth}. ${sunday.monthValue}.", 7f, font = Serif, weight = FontWeight.SemiBold)
             Spacer(Modifier.weight(1f))
             if (right) Caps(if (b.prefs.weekNumbers) "${monday.weekNumber()}. týždeň" else "${sunday.year}", 3.4f, Modifier.padding(bottom = u(1.2f)), C.Print) else Caps(MONTHS[monday.monthValue - 1], 3.4f, Modifier.padding(bottom = u(1.2f)), C.Print)
@@ -117,6 +124,10 @@ private fun HourColumn(d: LocalDate, from: Int, to: Int, b: Book, modifier: Modi
                 }
                 .pointerInput(d) { detectTapGestures(onTap = { add.value(it.y / size.height) }) }
         )
+        // The second look writes the time on its line.
+        if (b.prefs.style == 1 && today && time in from * 60..to * 60) Box(
+            Modifier.offset(y = h * ((time - from * 60) / 60f) - u(2.4f)).height(u(4.8f)).clip(CircleShape).background(C.Red).padding(horizontal = u(1.4f)), contentAlignment = Alignment.Center,
+        ) { T(clock(b.now), 3.4f, color = if (C.p.dark) C.Page else Color.White, weight = FontWeight.SemiBold, ellipsis = false) }
         list.forEachIndexed { i, e ->
             val (a, z) = spans[i]; val (c, of) = cols[i]
             val ink = b.ink(e)

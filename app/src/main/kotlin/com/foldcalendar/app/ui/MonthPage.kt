@@ -117,7 +117,9 @@ fun YearPage(year: Int, months: IntRange, b: Book) {
     val cols = if (months.count() > 6) 3 else 2
     Column(Modifier.fillMaxSize().padding(horizontal = u(4f)).padding(top = u(4f), bottom = u(3f))) {
         val right = months.first > 1
-        T("$year", 10f, Modifier.fillMaxWidth(), if (right) C.Print else C.Ink, Serif, if (right) FontWeight.Normal else FontWeight.SemiBold, align = if (right) TextAlign.End else TextAlign.Start, line = 1.15f)
+        val nav = LocalNav.current
+        if (right && nav != null) Row(verticalAlignment = Alignment.CenterVertically) { T("$year", 10f, Modifier.weight(1f), C.Print, Serif, FontWeight.Normal, line = 1.15f); nav() }
+        else T("$year", 10f, Modifier.fillMaxWidth(), if (right) C.Print else C.Ink, Serif, if (right) FontWeight.Normal else FontWeight.SemiBold, align = if (right) TextAlign.End else TextAlign.Start, line = 1.15f)
         Rule(Modifier.padding(top = u(1f), bottom = u(1.5f)), C.Print, 1.5.dp)
         months.toList().chunked(cols).forEach { row ->
             Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(u(4f))) {

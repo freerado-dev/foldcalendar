@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -131,10 +132,14 @@ fun InkLayer(data: PageData, pen: Pen, store: PageStore, active: Boolean, place:
 }
 
 @Composable
-fun PenTray(pen: Pen, store: PageStore, modifier: Modifier = Modifier) = Row(
-    modifier.shadow(8.dp, CircleShape).clip(CircleShape).background(C.Card).padding(horizontal = 8.dp, vertical = 6.dp),
-    horizontalArrangement = Arrangement.spacedBy(3.dp), verticalAlignment = Alignment.CenterVertically,
-) {
+fun PenTray(pen: Pen, store: PageStore, modifier: Modifier = Modifier, tall: Boolean = false) {
+    val m = modifier.shadow(if (tall) 0.dp else 8.dp, CircleShape).clip(CircleShape).background(C.Card)
+    if (tall) Column(m.border(1.dp, C.Line, CircleShape).padding(horizontal = 2.5.dp, vertical = 5.dp), Arrangement.spacedBy(3.dp), Alignment.CenterHorizontally) { PenTools(pen, store) }
+    else Row(m.padding(horizontal = 8.dp, vertical = 6.dp), Arrangement.spacedBy(3.dp), Alignment.CenterVertically) { PenTools(pen, store) }
+}
+
+@Composable
+private fun PenTools(pen: Pen, store: PageStore) {
     RoundButton(Icons.Default.Edit, "Pero", 35, pen.nib == Nib.PEN) { pen.nib = Nib.PEN }
     RoundButton(Icons.Default.BorderColor, "Zvýrazňovač", 35, pen.nib == Nib.MARKER) { pen.nib = Nib.MARKER }
     RoundButton(Icons.Default.AutoFixNormal, "Guma", 35, pen.nib == Nib.ERASER) { pen.nib = Nib.ERASER }

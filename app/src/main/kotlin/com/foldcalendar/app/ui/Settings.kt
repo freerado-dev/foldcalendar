@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,16 +61,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.foldcalendar.app.data.CalendarStore
@@ -84,7 +93,7 @@ import org.json.JSONObject
 import java.time.LocalDate
 
 private enum class Group(val title: String, val about: String, val icon: ImageVector) {
-    LOOK("Vzhľad", "Téma, farby, papier, dnešok", Icons.Default.Palette),
+    LOOK("Vzhľad", "Štýl, stred, téma, farby", Icons.Default.Palette),
     TYPE("Písmo", "Nadpisy, popisky, udalosti, poznámky", Icons.Default.TextFields),
     COVER("Obálka a otvorenie", "Názov, meno, koža, prvá strana", Icons.Default.Book),
     PRINT("Čo je vytlačené", "Meniny, sviatky, slnko, hodiny", Icons.Default.Print),
@@ -218,6 +227,50 @@ private fun ThemeCard(x: Paper, on: Boolean, onClick: () -> Unit) = Column(Modif
     Text(x.name, Modifier.padding(top = 4.dp), fontSize = 14.sp, color = if (on) C.Print else C.Ink, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1)
 }
 
+@Composable
+private fun Thumb(name: String, about: String?, on: Boolean, width: Dp, draw: DrawScope.() -> Unit, onClick: () -> Unit) =
+    Column(Modifier.width(width).tap(name, onClick).semantics { contentDescription = name; selected = on }, horizontalAlignment = Alignment.CenterHorizontally) {
+        val shape = RoundedCornerShape(12.dp)
+        Box(Modifier.fillMaxWidth().height(if (about == null) 76.dp else 98.dp).clip(shape).background(C.Desk)) {
+            Canvas(Modifier.fillMaxSize()) { draw() }
+            Box(Modifier.fillMaxSize().border(if (on) 3.dp else 1.dp, if (on) C.Print else C.Line, shape))
+            if (on) Box(Modifier.align(Alignment.BottomEnd).padding(5.dp).size(20.dp).clip(CircleShape).background(C.Print), contentAlignment = Alignment.Center) { Icon(Icons.Default.Check, null, Modifier.size(14.dp), C.OnPrint) }
+        }
+        Text(name, Modifier.padding(top = 4.dp), fontSize = 14.sp, lineHeight = 17.sp, textAlign = TextAlign.Center, color = if (on) C.Print else C.Ink, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal)
+        if (about != null) Text(about, fontSize = 12.sp, lineHeight = 15.sp, textAlign = TextAlign.Center, color = C.Muted)
+    }
+
+/** The open calendar in small. */
+private fun DrawScope.styleThumb(style: Int) {
+    val w = size.width; val h = size.height
+    fun page(x: Float, y: Float, pw: Float, ph: Float, r: Float) {
+        drawRoundRect(C.Page, Offset(x, y), Size(pw, ph), CornerRadius(r)); drawRoundRect(C.Line, Offset(x, y), Size(pw, ph), CornerRadius(r), style = Stroke(1f))
+        drawLine(C.Print, Offset(x + pw * 0.1f, y + ph * 0.17f), Offset(x + pw * 0.9f, y + ph * 0.17f), 1.dp.toPx())
+        for (i in 0..5) { val l = y + ph * (0.36f + i * 0.1f); drawLine(C.Line, Offset(x + pw * 0.1f, l), Offset(x + pw * 0.9f, l), 1f) }
+    }
+    if (style == 0) {
+        page(w * 0.14f, h * 0.22f, w * 0.39f, h * 0.54f, 3.dp.toPx()); page(w * 0.53f, h * 0.22f, w * 0.39f, h * 0.54f, 3.dp.toPx())
+        for (i in 0..5) drawRect(if (i == 0) C.Red else C.Soft, Offset(w * 0.08f, h * (0.25f + i * 0.08f)), Size(w * 0.06f, h * 0.07f))
+        for (i in 0..3) drawCircle(C.Card, h * 0.04f, Offset(w * (0.70f + i * 0.065f), h * 0.125f))
+        drawRoundRect(C.Soft, Offset(w * 0.32f, h * 0.82f), Size(w * 0.3f, h * 0.1f), CornerRadius(h * 0.05f)); drawCircle(C.Print, h * 0.055f, Offset(w * 0.68f, h * 0.87f))
+    } else {
+        page(w * 0.13f, h * 0.1f, w * 0.36f, h * 0.8f, 7.dp.toPx()); page(w * 0.51f, h * 0.1f, w * 0.36f, h * 0.8f, 7.dp.toPx())
+        for (i in 0..6) drawCircle(if (i == 0) C.Red else C.Soft, h * 0.042f, Offset(w * 0.07f, h * (0.15f + i * 0.117f)))
+        for (i in 0..1) drawCircle(C.Card, h * 0.042f, Offset(w * 0.93f, h * (0.15f + i * 0.117f)))
+        drawRoundRect(C.Soft, Offset(w * 0.93f - h * 0.042f, h * 0.38f), Size(h * 0.084f, h * 0.36f), CornerRadius(h * 0.042f)); drawCircle(C.Print, h * 0.048f, Offset(w * 0.93f, h * 0.85f))
+    }
+}
+
+/** The middle of the book in its real size. */
+private fun DrawScope.spineThumb(f: Fold) {
+    val x = size.width / 2; val g = f.gap.toPx(); val far = 60.dp.toPx(); val top = 9.dp.toPx(); val r = CornerRadius(f.inner.toPx())
+    for (s in listOf(x - g - far, x + g)) {
+        drawRoundRect(C.Page, Offset(s, top), Size(far, size.height * 2), r)
+        if (!f.plain) drawRoundRect(C.Line, Offset(s, top), Size(far, size.height * 2), r, style = Stroke(1.dp.toPx()))
+    }
+    clipRect(top = top) { drawSpine(f.spine, x) }
+}
+
 /** Colour dots; 0 stands for the colour of the theme. */
 @Composable
 private fun Dots(colors: List<Int>, on: Int, theme: Color? = null, onPick: (Int) -> Unit) = Chips {
@@ -229,6 +282,12 @@ private fun Dots(colors: List<Int>, on: Int, theme: Color? = null, onPick: (Int)
 
 @Composable
 private fun Look(p: Prefs) {
+    Section("Štýl")
+    Chips { listOf("Štýl 1" to "Záložky a lišty", "Štýl 2" to "Kruhy po stranách").forEachIndexed { i, (n, t) -> Thumb(n, t, p.style == i, 132.dp, { styleThumb(i) }) { p.style = i } } }
+    Section("Stred medzi stranami")
+    val fold = foldOf(p)
+    Chips { SPINES.forEachIndexed { i, n -> Thumb(n, null, fold.spine == i, 96.dp, { spineThumb(Fold(p.style, i)) }) { if (p.style == 1) p.spine2 = i else p.spine1 = i } } }
+    Hint("Stred vidno na rozloženom telefóne. Každý štýl si pamätá svoj.")
     Section("Kedy ktorá téma")
     Options(listOf(0 to "Podľa telefónu", 1 to "Stále denná", 2 to "Stále nočná"), p.mode) { p.mode = it }
     Section("Denná téma")

@@ -164,7 +164,24 @@ def options():
     tap("Späť na nastavenia"); tap("Udalosti"); find("2 h"); find("Bez pripomienky"); find("Prejdené udalosti vyblednú"); find("Vo farbe kalendára"); shot("opt-events")
     tap("Späť na nastavenia"); tap("Ovládanie"); tap("List sa ohýba ako papier"); tap("Bočné chlopne s mesiacmi"); tap("Späť na nastavenia"); tap("Kalendáre"); tap("Praca"); shot("opt-cal"); tap("Späť na nastavenia"); tap("Písmo"); tap("Písací stroj"); tap("Späť na nastavenia"); tap("Zavrieť nastavenia"); views("opt-all")
     tap("Deň"); swipe(900, 900, 300, 900, 200); time.sleep(1); shot("opt-swiped"); tap("Pridať udalosť"); back(); shot("opt-new")
+def styl():
+    size(2448, 1848, 420); sh(f"shell am force-stop {APP}"); start(); xy(1200, 900); time.sleep(3); tap("Týždeň"); shot("s1-week")
+    names = ("Pôvodný tieň", "Jemný ohyb", "Dva listy", "Krúžková väzba", "Červená niť")
+    def turn(name):
+        sh('shell "input motionevent DOWN 1900 900; ' + "".join(f"input motionevent MOVE {x} 900; " for x in range(1840, 1100, -60)) + '"'); shot(name); sh("shell input motionevent UP 1120 900"); time.sleep(2)
+    for st in (1, 2):
+        for i, n in enumerate(names):
+            tap("Nastavenia"); tap("Vzhľad"); tap(f"Štýl {st}"); tap(n)
+            if i in (0, 2): shot(f"set-{st}-{i}")
+            tap("Zavrieť nastavenia"); time.sleep(1); shot(f"s{st}-{i}"); turn(f"s{st}-{i}-leaf")
+            tap("Dnes") if st == 2 else tap("Dnes *")
+    tap("Nastavenia"); tap("Dva listy"); tap("Zavrieť nastavenia")
+    views("s2"); tap("Mesiac"); xy(700, 900); shot("s2-month-pick"); tap("Týždeň"); tap("Marec"); time.sleep(1); shot("s2-march"); tap("Ďalšia strana"); time.sleep(1.5); shot("s2-next"); tap("Dnes"); time.sleep(1.5)
+    tap("Písať perom"); path([(700, 1200), (900, 1100), (1100, 1200)]); shot("s2-pen"); tap("Späť"); tap("Hotovo"); tap("Pridať udalosť"); shot("s2-new"); back(); back(); tap("Hľadať"); shot("s2-search"); back(); back()
+    sh("shell cmd uimode night yes"); time.sleep(2); shot("s2-night"); sh("shell cmd uimode night no"); time.sleep(1)
+    size(1848, 2448, 420); views("s2-tall"); size(1248, 1972, 420); views("s2-cover"); size(1972, 1248, 420); shot("s2-cover-wide"); size(2448, 1848, 420); sh("shell settings put system font_scale 1.3"); time.sleep(2); tap("Týždeň"); shot("s2-bigfont"); sh("shell settings put system font_scale 1.0")
+    size(2448, 1848, 540); time.sleep(1); shot("s2-zoomed")
 import sys
-runs = [f for f in (first, phone, styles, options, head, full, wide, night, other) if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]]
+runs = [f for f in (first, phone, styles, options, head, full, wide, night, other, styl) if len(sys.argv) < 2 or f.__name__ in sys.argv[1:]]
 for f in runs: step(f)
 open("shots/crash.txt", "w").write(sh("logcat -d -b crash")[-20000:]); open("shots/app.txt", "w").write(sh("logcat -d -s FoldCalendar")[-8000:])

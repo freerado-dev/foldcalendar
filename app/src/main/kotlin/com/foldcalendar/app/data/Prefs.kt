@@ -28,6 +28,11 @@ class Prefs(ctx: Context) {
     private fun long(k: String, d: Long) = P({ sp.getLong(k, d) }) { putLong(k, it) }
 
     // Look
+    /** 0 = pocket calendar with tabs, 1 = floating round controls. */
+    var style by int("style", 0)
+    /** What lies between the pages; every style keeps its own choice. */
+    var spine1 by int("spine1", 0)
+    var spine2 by int("spine2", 2)
     /** 0 = like the phone, 1 = always the day theme, 2 = always the night theme. */
     var mode by int("mode", if (sp.getBoolean("autoNight", true)) 0 else 1)
     var paper by int("paper", 0)
@@ -101,7 +106,7 @@ class Prefs(ctx: Context) {
         /** Numbers of calendars differ from phone to phone. */
         val DEVICE = setOf("hidden", "lastCalendar", "newCalendar")
         val TEXT = setOf("owner", "coverTitle", "headFont", "labelFont", "font", "eventFont")
-        val NUMBERS = setOf("mode", "paper", "nightPaper", "tint", "ink", "mark", "rule", "handSize", "eventSize", "coverColor", "bandColor", "opening", "city", "dayFrom", "dayTo", "length", "reminder")
+        val NUMBERS = setOf("style", "spine1", "spine2", "mode", "paper", "nightPaper", "tint", "ink", "mark", "rule", "handSize", "eventSize", "coverColor", "bandColor", "opening", "city", "dayFrom", "dayTo", "length", "reminder")
         val SWITCHES = setOf("cover", "nameDays", "holidays", "sky", "weekNumbers", "weekend", "eventColors", "faded", "places", "noDoubles", "swipe", "curl", "tabs", "awake")
     }
 }
